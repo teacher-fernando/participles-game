@@ -1,0 +1,3441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>THE VERB COURTYARD 2.0</title>
+  <!-- Retro Arcade & Crisp UI Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Press+Start+2P&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =========================================================================
+       THE VERB COURTYARD 2.0 — RETRO 16-BIT ARCADE STYLESHEET
+       Warm earthy stone palette, pixel borders, responsive HUD & modals.
+       ========================================================================= */
+    :root {
+      --bg-dark: #1a1412;
+      --panel-bg: #2a211c;
+      --panel-border: #6e5544;
+      --panel-highlight: #9c7a60;
+      --gold: #f5c542;
+      --gold-dark: #b58316;
+      --emerald: #4ade80;
+      --emerald-dark: #166534;
+      --crimson: #ef4444;
+      --crimson-dark: #7f1d1d;
+      --cream: #f8f0df;
+      --muted: #cbbba8;
+      --font-pixel: 'Press Start 2P', monospace;
+      --font-ui: 'Nunito', system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-dark);
+      color: var(--cream);
+      font-family: var(--font-ui);
+    }
+
+    /* Main Game Container */
+    #game-shell {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Fullscreen Interactive Canvas */
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    /* =========================================================================
+       ARCADE HUD (TOP BAR)
+       ========================================================================= */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(18, 13, 10, 0.85) 0%, rgba(18, 13, 10, 0.35) 75%, rgba(18, 13, 10, 0) 100%);
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    .hud-pill {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(34, 26, 22, 0.92);
+      border: 2px solid var(--panel-border);
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.08), 0 3px 0 rgba(0, 0, 0, 0.55);
+      border-radius: 10px;
+      padding: 6px 11px;
+    }
+
+    .hud-label {
+      font-family: var(--font-pixel);
+      font-size: 8px;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .hud-value {
+      font-family: var(--font-pixel);
+      font-size: 13px;
+      color: var(--gold);
+      text-shadow: 0 2px 0 #000;
+    }
+
+    .hud-value.streak-val {
+      color: #ff9f43;
+    }
+
+    .hud-value.realm-val {
+      font-family: var(--font-ui);
+      font-weight: 800;
+      font-size: 13px;
+      color: #a7f3d0;
+      letter-spacing: 0.3px;
+    }
+
+    .hud-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: linear-gradient(180deg, #4b382d 0%, #31241d 100%);
+      color: var(--cream);
+      border: 2px solid var(--panel-highlight);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-family: var(--font-ui);
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #16100d;
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+
+    .hud-btn:hover {
+      filter: brightness(1.15);
+    }
+
+    .hud-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #16100d;
+    }
+
+    .hud-btn .btn-text {
+      display: inline;
+    }
+
+    /* =========================================================================
+       STEP PROMPT / CHALLENGE BANNER (FLOATING TOP CENTER)
+       ========================================================================= */
+    #stage-banner {
+      position: absolute;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      pointer-events: none;
+      text-align: center;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      max-width: 92vw;
+    }
+
+    #stage-banner.hidden {
+      opacity: 0;
+      transform: translateX(-50%) translateY(-8px);
+    }
+
+    .banner-card {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      background: rgba(28, 21, 17, 0.9);
+      border: 2px solid var(--gold-dark);
+      border-radius: 12px;
+      padding: 8px 18px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+    }
+
+    .banner-step {
+      font-family: var(--font-pixel);
+      font-size: 9px;
+      color: var(--gold);
+      letter-spacing: 0.8px;
+    }
+
+    .banner-clue {
+      font-family: var(--font-ui);
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--cream);
+    }
+
+    .banner-clue strong {
+      color: #fde047;
+      text-transform: uppercase;
+    }
+
+    /* =========================================================================
+       TOASTS (ACHIEVEMENTS & REALM TRANSITIONS)
+       ========================================================================= */
+    #toast-container {
+      position: absolute;
+      top: 132px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      width: 90%;
+      max-width: 420px;
+    }
+
+    .toast {
+      background: linear-gradient(180deg, #3c2a1e 0%, #241913 100%);
+      border: 2px solid var(--gold);
+      border-radius: 12px;
+      padding: 10px 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      animation: toastSlide 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .toast.fade-out {
+      animation: toastFade 0.35s ease forwards;
+    }
+
+    .toast-icon {
+      font-size: 24px;
+      line-height: 1;
+    }
+
+    .toast-title {
+      font-family: var(--font-pixel);
+      font-size: 10px;
+      color: var(--gold);
+      margin-bottom: 3px;
+    }
+
+    .toast-desc {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cream);
+    }
+
+    @keyframes toastSlide {
+      from { opacity: 0; transform: translateY(-16px) scale(0.92); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes toastFade {
+      from { opacity: 1; transform: translateY(0) scale(1); }
+      to { opacity: 0; transform: translateY(-10px) scale(0.95); }
+    }
+
+    /* =========================================================================
+       BOTTOM CONTROLS HINT
+       ========================================================================= */
+    #bottom-hint {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      pointer-events: none;
+      background: rgba(20, 15, 12, 0.72);
+      border: 1px solid rgba(156, 122, 96, 0.35);
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    /* =========================================================================
+       OVERLAYS & MODALS (START MENU, GAME OVER, DICTIONARY, STATS, SETTINGS)
+       ========================================================================= */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      background: rgba(14, 10, 8, 0.78);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 1;
+      transition: opacity 0.22s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #332721 0%, #221915 100%);
+      border: 3px solid var(--panel-highlight);
+      border-radius: 16px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.75), inset 0 2px 0 rgba(255, 255, 255, 0.1);
+      padding: 24px 22px;
+      position: relative;
+    }
+
+    .modal-card.wide {
+      max-width: 760px;
+    }
+
+    .pixel-title {
+      font-family: var(--font-pixel);
+      font-size: clamp(16px, 3.6vw, 24px);
+      line-height: 1.45;
+      color: var(--gold);
+      text-align: center;
+      text-shadow: 0 4px 0 #3f280c;
+      margin: 0 0 6px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0 0 20px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      border-bottom: 2px solid rgba(156, 122, 96, 0.3);
+      padding-bottom: 12px;
+    }
+
+    .modal-header h2 {
+      font-family: var(--font-pixel);
+      font-size: 14px;
+      color: var(--gold);
+      margin: 0;
+    }
+
+    .close-btn {
+      background: #47352b;
+      border: 2px solid var(--panel-highlight);
+      color: var(--cream);
+      border-radius: 8px;
+      width: 34px;
+      height: 34px;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .close-btn:hover {
+      background: #5e473a;
+    }
+
+    /* Mode Selector Cards */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .mode-card {
+      background: rgba(20, 15, 12, 0.65);
+      border: 2px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 14px 12px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+
+    .mode-card:hover {
+      border-color: var(--panel-highlight);
+      transform: translateY(-2px);
+    }
+
+    .mode-card.selected {
+      border-color: var(--gold);
+      background: rgba(245, 197, 66, 0.12);
+      box-shadow: 0 0 0 2px rgba(245, 197, 66, 0.25);
+    }
+
+    .mode-name {
+      font-family: var(--font-pixel);
+      font-size: 10px;
+      color: var(--gold);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .mode-desc {
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    /* Arcade Primary & Secondary Buttons */
+    .arcade-btn {
+      width: 100%;
+      padding: 14px 18px;
+      border-radius: 12px;
+      border: 3px solid #fef08a;
+      background: linear-gradient(180deg, #eab308 0%, #ca8a04 100%);
+      color: #1f1304;
+      font-family: var(--font-pixel);
+      font-size: 13px;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #713f12, 0 8px 20px rgba(0, 0, 0, 0.4);
+      transition: transform 0.08s ease, filter 0.12s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .arcade-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .arcade-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #713f12;
+    }
+
+    .arcade-btn.secondary {
+      background: linear-gradient(180deg, #523e32 0%, #372820 100%);
+      border-color: var(--panel-highlight);
+      color: var(--cream);
+      box-shadow: 0 4px 0 #17100c;
+      font-size: 11px;
+      padding: 11px 14px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    /* Game Over Verb Correction Box */
+    .correction-box {
+      background: rgba(18, 13, 10, 0.8);
+      border: 2px solid #ef4444;
+      border-radius: 12px;
+      padding: 16px;
+      margin: 14px 0 18px;
+      text-align: center;
+    }
+
+    .correction-label {
+      font-family: var(--font-pixel);
+      font-size: 9px;
+      color: #fca5a5;
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .verb-trio {
+      font-family: var(--font-pixel);
+      font-size: clamp(11px, 2.7vw, 15px);
+      color: #fef08a;
+      line-height: 1.6;
+      margin-bottom: 8px;
+      word-break: break-word;
+    }
+
+    .verb-translation {
+      font-size: 15px;
+      font-weight: 800;
+      color: #a7f3d0;
+      margin-bottom: 8px;
+    }
+
+    .verb-note {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      background: rgba(18, 13, 10, 0.7);
+      border: 2px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .stat-box .s-val {
+      font-family: var(--font-pixel);
+      font-size: 15px;
+      color: var(--gold);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .stat-box .s-lbl {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    /* Dictionary Table & Search */
+    .search-bar {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 2px solid var(--panel-border);
+      background: #18120f;
+      color: var(--cream);
+      font-family: var(--font-ui);
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      outline: none;
+    }
+
+    .search-bar:focus {
+      border-color: var(--gold);
+    }
+
+    .dict-list {
+      max-height: 54vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+
+    .dict-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr 1.1fr auto;
+      align-items: center;
+      gap: 8px;
+      background: rgba(20, 15, 12, 0.72);
+      border: 1px solid rgba(156, 122, 96, 0.35);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .dict-head {
+      background: transparent;
+      border: none;
+      font-family: var(--font-pixel);
+      font-size: 8px;
+      color: var(--gold);
+      padding: 4px 12px;
+    }
+
+    .dict-form {
+      text-transform: uppercase;
+      color: var(--cream);
+    }
+
+    .dict-pt {
+      color: #a7f3d0;
+    }
+
+    .dict-alt {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: none;
+      font-weight: 600;
+    }
+
+    .speak-mini-btn {
+      background: #3d2f26;
+      border: 2px solid var(--panel-highlight);
+      color: var(--gold);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .speak-mini-btn:hover {
+      background: #554236;
+    }
+
+    /* Achievements Grid */
+    .ach-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .ach-card {
+      background: rgba(18, 13, 10, 0.65);
+      border: 2px solid #44352c;
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      opacity: 0.55;
+    }
+
+    .ach-card.unlocked {
+      opacity: 1;
+      border-color: var(--gold);
+      background: rgba(245, 197, 66, 0.12);
+    }
+
+    .ach-icon {
+      font-size: 22px;
+    }
+
+    .ach-name {
+      font-family: var(--font-pixel);
+      font-size: 9px;
+      color: var(--gold);
+      margin-bottom: 3px;
+    }
+
+    .ach-req {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    /* Settings Controls */
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(156, 122, 96, 0.22);
+    }
+
+    .setting-row:last-child {
+      border-bottom: none;
+    }
+
+    .setting-title {
+      font-weight: 800;
+      font-size: 14px;
+      color: var(--cream);
+    }
+
+    .setting-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .toggle-btn {
+      min-width: 78px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 2px solid var(--panel-highlight);
+      font-family: var(--font-pixel);
+      font-size: 9px;
+      cursor: pointer;
+      background: #2f241e;
+      color: var(--muted);
+    }
+
+    .toggle-btn.on {
+      background: #166534;
+      border-color: #4ade80;
+      color: #dcfce7;
+    }
+
+    .speed-group {
+      display: flex;
+      gap: 6px;
+    }
+
+    .speed-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 2px solid var(--panel-border);
+      background: #271e19;
+      color: var(--cream);
+      font-weight: 800;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .speed-btn.active {
+      border-color: var(--gold);
+      background: rgba(245, 197, 66, 0.2);
+      color: var(--gold);
+    }
+
+    .section-heading {
+      font-family: var(--font-pixel);
+      font-size: 10px;
+      color: var(--gold);
+      margin: 16px 0 8px;
+    }
+
+    /* Responsive Mobile Adjustments */
+    @media (max-width: 680px) {
+      #hud {
+        padding: 7px 8px;
+        gap: 6px;
+      }
+      .hud-pill {
+        padding: 5px 8px;
+        gap: 5px;
+      }
+      .hud-label {
+        font-size: 7px;
+      }
+      .hud-value {
+        font-size: 11px;
+      }
+      .hud-btn {
+        padding: 6px 8px;
+      }
+      .hud-btn .btn-text {
+        display: none;
+      }
+      .mode-grid {
+        grid-template-columns: 1fr;
+      }
+      .dict-head {
+        display: none;
+      }
+      .dict-row {
+        grid-template-columns: 1fr 1fr auto;
+        gap: 6px;
+      }
+      #bottom-hint {
+        display: none;
+      }
+      #stage-banner {
+        top: 58px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-shell">
+    <!-- Interactive 16-bit Pixel-Art Game Canvas -->
+    <canvas id="game-canvas" aria-label="The Verb Courtyard Game Board"></canvas>
+
+    <!-- Arcade HUD -->
+    <header id="hud">
+      <div class="hud-group">
+        <div class="hud-pill" title="Current Streak">
+          <span class="hud-label">STREAK</span>
+          <span id="hud-streak" class="hud-value streak-val">0</span>
+        </div>
+        <div class="hud-pill" title="Personal Best Streak">
+          <span class="hud-label">BEST</span>
+          <span id="hud-best" class="hud-value">0</span>
+        </div>
+        <div class="hud-pill" title="Verbs Completed">
+          <span class="hud-label">VERBS</span>
+          <span id="hud-completed" class="hud-value">0</span>
+        </div>
+        <div class="hud-pill" title="Current Environment">
+          <span id="hud-realm" class="hud-value realm-val">Ancient Courtyard</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <button id="btn-speak-current" class="hud-btn" title="Pronounce Verb Trio">
+          <span>🔊</span><span class="btn-text">Listen</span>
+        </button>
+        <button id="btn-open-dict" class="hud-btn" title="Open 50-Verb Dictionary">
+          <span>📖</span><span class="btn-text">Verbs</span>
+        </button>
+        <button id="btn-open-stats" class="hud-btn" title="Statistics & Achievements">
+          <span>🏆</span><span class="btn-text">Stats</span>
+        </button>
+        <button id="btn-open-settings" class="hud-btn" title="Audio & Game Settings">
+          <span>⚙️</span><span class="btn-text">Settings</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Dynamic Stage Prompt Banner -->
+    <div id="stage-banner" class="hidden">
+      <div class="banner-card">
+        <span id="banner-step" class="banner-step">STEP 1 — BASE FORM</span>
+        <span id="banner-clue" class="banner-clue">Jump to the stone platform to begin!</span>
+      </div>
+    </div>
+
+    <!-- Achievement & Environment Transition Toasts -->
+    <div id="toast-container" aria-live="polite"></div>
+
+    <!-- Subtle Keyboard / Control Hint -->
+    <div id="bottom-hint">Click / Tap a stone platform • Keys: [1] [2] [3] or [Space] • [L] Listen</div>
+
+    <!-- =======================================================================
+         START / MODE SELECTION OVERLAY
+         ======================================================================= -->
+    <div id="menu-overlay" class="overlay">
+      <div class="modal-card">
+        <h1 class="pixel-title">THE VERB COURTYARD</h1>
+        <p class="subtitle">Master 50 English Irregular Verbs across 6 Ancient Realms</p>
+
+        <div class="mode-grid">
+          <button type="button" class="mode-card selected" id="mode-adventure" data-mode="adventure">
+            <span class="mode-name">🗺️ ADVENTURE MODE</span>
+            <span class="mode-desc">
+              Journey across Base &amp; Past Simple stones, then choose the right Past Participle out of 3 paths.
+            </span>
+          </button>
+          <button type="button" class="mode-card" id="mode-challenge" data-mode="challenge">
+            <span class="mode-name">⚔️ CHALLENGE MODE</span>
+            <span class="mode-desc">
+              3 choices at every single step! Identify Base, Past Simple &amp; Past Participle to earn each streak point.
+            </span>
+          </button>
+        </div>
+
+        <button type="button" id="btn-start-game" class="arcade-btn">
+          ▶ START ADVENTURE
+        </button>
+
+        <div class="btn-row">
+          <button type="button" id="btn-menu-dict" class="arcade-btn secondary">📖 Verb Dictionary (50)</button>
+          <button type="button" id="btn-menu-stats" class="arcade-btn secondary">🏆 Stats &amp; Badges</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =======================================================================
+         GAME OVER OVERLAY
+         ======================================================================= -->
+    <div id="gameover-overlay" class="overlay hidden">
+      <div class="modal-card">
+        <h2 class="pixel-title" style="color: #f87171;">GAME OVER</h2>
+        <p class="subtitle" id="gameover-subtitle">The ancient stone crumbled beneath your boots!</p>
+
+        <div class="correction-box">
+          <span class="correction-label">CORRECT IRREGULAR VERB FORMS</span>
+          <div id="go-verb-trio" class="verb-trio">DRINK → DRANK → DRUNK</div>
+          <div id="go-verb-pt" class="verb-translation">Português: beber</div>
+          <div id="go-verb-note" class="verb-note"></div>
+          <button type="button" id="btn-go-speak" class="hud-btn" style="margin: 4px auto 0;">
+            🔊 Hear Pronunciation
+          </button>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span id="go-streak" class="s-val">0</span>
+            <span class="s-lbl">Run Streak</span>
+          </div>
+          <div class="stat-box">
+            <span id="go-best" class="s-val">0</span>
+            <span class="s-lbl">Personal Best</span>
+          </div>
+          <div class="stat-box">
+            <span id="go-acc" class="s-val">0%</span>
+            <span class="s-lbl">Session Acc</span>
+          </div>
+        </div>
+
+        <button type="button" id="btn-restart-game" class="arcade-btn">
+          ↻ PLAY AGAIN
+        </button>
+        <div class="btn-row">
+          <button type="button" id="btn-go-menu" class="arcade-btn secondary">🗺️ Change Mode</button>
+          <button type="button" id="btn-go-dict" class="arcade-btn secondary">📖 Study Verbs</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =======================================================================
+         VERB DICTIONARY MODAL
+         ======================================================================= -->
+    <div id="dict-overlay" class="overlay hidden">
+      <div class="modal-card wide">
+        <div class="modal-header">
+          <h2>📖 IRREGULAR VERB DICTIONARY (50)</h2>
+          <button type="button" class="close-btn" data-close="dict-overlay">✕</button>
+        </div>
+        <input type="text" id="dict-search" class="search-bar" placeholder="Search English verb or Portuguese translation (e.g., drink, beber, broke)..." />
+        <div class="dict-row dict-head">
+          <span>BASE</span>
+          <span>PAST SIMPLE</span>
+          <span>PARTICIPLE</span>
+          <span>PORTUGUÊS</span>
+          <span>AUDIO</span>
+        </div>
+        <div id="dict-list" class="dict-list"></div>
+      </div>
+    </div>
+
+    <!-- =======================================================================
+         STATISTICS & ACHIEVEMENTS MODAL
+         ======================================================================= -->
+    <div id="stats-overlay" class="overlay hidden">
+      <div class="modal-card wide">
+        <div class="modal-header">
+          <h2>🏆 EXPLORER STATS &amp; ACHIEVEMENTS</h2>
+          <button type="button" class="close-btn" data-close="stats-overlay">✕</button>
+        </div>
+
+        <div class="section-heading">ALL-TIME RECORDS</div>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span id="st-best" class="s-val">0</span>
+            <span class="s-lbl">Best Streak</span>
+          </div>
+          <div class="stat-box">
+            <span id="st-completed" class="s-val">0</span>
+            <span class="s-lbl">Verbs Completed</span>
+          </div>
+          <div class="stat-box">
+            <span id="st-accuracy" class="s-val">0%</span>
+            <span class="s-lbl">Accuracy</span>
+          </div>
+        </div>
+
+        <div class="section-heading">CURRENT SESSION</div>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span id="st-sess-correct" class="s-val">0</span>
+            <span class="s-lbl">Correct Steps</span>
+          </div>
+          <div class="stat-box">
+            <span id="st-sess-wrong" class="s-val">0</span>
+            <span class="s-lbl">Mistakes</span>
+          </div>
+          <div class="stat-box">
+            <span id="st-sess-acc" class="s-val">0%</span>
+            <span class="s-lbl">Session Acc</span>
+          </div>
+        </div>
+
+        <div class="section-heading">MILESTONE ACHIEVEMENTS</div>
+        <div id="ach-list" class="ach-list"></div>
+
+        <div class="section-heading">VERBS TO PRACTICE (MOST MISSED)</div>
+        <div id="weak-verbs-list" style="font-size: 13px; color: var(--muted); font-weight: 700;">
+          Play a few rounds to track your tricky verbs!
+        </div>
+      </div>
+    </div>
+
+    <!-- =======================================================================
+         SETTINGS MODAL
+         ======================================================================= -->
+    <div id="settings-overlay" class="overlay hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>⚙️ AUDIO &amp; GAME SETTINGS</h2>
+          <button type="button" class="close-btn" data-close="settings-overlay">✕</button>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">Retro Sound Effects</div>
+            <div class="setting-sub">16-bit jump, chime, crack &amp; victory sounds</div>
+          </div>
+          <button type="button" id="toggle-sfx" class="toggle-btn on">ON</button>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">Auto-Pronounce Trio</div>
+            <div class="setting-sub">Speak Base → Past → Participle after each verb</div>
+          </div>
+          <button type="button" id="toggle-auto-speech" class="toggle-btn on">ON</button>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">Speech Speed (en-US)</div>
+            <div class="setting-sub" id="speech-status-text">Web Speech API ready</div>
+          </div>
+          <div class="speed-group">
+            <button type="button" class="speed-btn" data-speed="0.75">0.75x</button>
+            <button type="button" class="speed-btn active" data-speed="0.95">1.0x</button>
+            <button type="button" class="speed-btn" data-speed="1.15">1.15x</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">Current Game Mode</div>
+            <div class="setting-sub" id="settings-mode-label">Adventure Mode</div>
+          </div>
+          <button type="button" id="btn-switch-mode" class="hud-btn">Switch Mode</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       THE VERB COURTYARD 2.0 — MODULAR VANILLA JAVASCRIPT ARCHITECTURE
+       Modules:
+         1. VerbDatabase
+         2. VerbDeck
+         3. AnswerGenerator
+         4. StorageManager
+         5. StatisticsManager
+         6. SoundEngine
+         7. SpeechEngine
+         8. EnvironmentManager
+         9. CharacterController
+        10. PlatformController
+        11. CameraController
+        12. AnimationController
+        13. GameState
+        14. GameController
+       ========================================================================= */
+
+    (function () {
+      'use strict';
+
+      /* =======================================================================
+         1. VERB DATABASE (50 Curated Pedagogical Irregular Verbs)
+         ======================================================================= */
+      const VerbDatabase = {
+        verbs: [
+          {
+            base: "be", past: "was/were", participle: "been", translation: "ser / estar",
+            alternatives: ["was", "were"], pastAlternatives: ["was", "were", "was/were"],
+            speechText: "be, was or were, been",
+            note: "Past Simple uses 'was' (I/he/she/it) and 'were' (you/we/they)."
+          },
+          { base: "begin", past: "began", participle: "begun", translation: "começar", alternatives: [] },
+          { base: "break", past: "broke", participle: "broken", translation: "quebrar", alternatives: [] },
+          { base: "choose", past: "chose", participle: "chosen", translation: "escolher", alternatives: [] },
+          { base: "do", past: "did", participle: "done", translation: "fazer", alternatives: [] },
+          { base: "drink", past: "drank", participle: "drunk", translation: "beber", alternatives: [] },
+          { base: "drive", past: "drove", participle: "driven", translation: "dirigir", alternatives: [] },
+          { base: "eat", past: "ate", participle: "eaten", translation: "comer", alternatives: [] },
+          { base: "fall", past: "fell", participle: "fallen", translation: "cair", alternatives: [] },
+          { base: "fly", past: "flew", participle: "flown", translation: "voar", alternatives: [] },
+          {
+            base: "forget", past: "forgot", participle: "forgotten", translation: "esquecer",
+            alternatives: ["forgot"],
+            note: "'Forgotten' is standard; 'forgot' is occasionally used in American English."
+          },
+          { base: "give", past: "gave", participle: "given", translation: "dar", alternatives: [] },
+          { base: "go", past: "went", participle: "gone", translation: "ir", alternatives: [] },
+          { base: "know", past: "knew", participle: "known", translation: "saber / conhecer", alternatives: [] },
+          { base: "ride", past: "rode", participle: "ridden", translation: "andar de / montar", alternatives: [] },
+          { base: "see", past: "saw", participle: "seen", translation: "ver", alternatives: [] },
+          { base: "sing", past: "sang", participle: "sung", translation: "cantar", alternatives: [] },
+          { base: "speak", past: "spoke", participle: "spoken", translation: "falar", alternatives: [] },
+          { base: "take", past: "took", participle: "taken", translation: "pegar / levar", alternatives: [] },
+          { base: "wear", past: "wore", participle: "worn", translation: "vestir / usar", alternatives: [] },
+          { base: "write", past: "wrote", participle: "written", translation: "escrever", alternatives: [] },
+          { base: "bring", past: "brought", participle: "brought", translation: "trazer", alternatives: [] },
+          { base: "build", past: "built", participle: "built", translation: "construir", alternatives: [] },
+          { base: "buy", past: "bought", participle: "bought", translation: "comprar", alternatives: [] },
+          { base: "catch", past: "caught", participle: "caught", translation: "pegar / capturar", alternatives: [] },
+          { base: "feel", past: "felt", participle: "felt", translation: "sentir", alternatives: [] },
+          { base: "find", past: "found", participle: "found", translation: "encontrar", alternatives: [] },
+          { base: "have", past: "had", participle: "had", translation: "ter", alternatives: [] },
+          { base: "hear", past: "heard", participle: "heard", translation: "ouvir", alternatives: [] },
+          { base: "keep", past: "kept", participle: "kept", translation: "manter / guardar", alternatives: [] },
+          { base: "leave", past: "left", participle: "left", translation: "sair / deixar", alternatives: [] },
+          { base: "lose", past: "lost", participle: "lost", translation: "perder", alternatives: [] },
+          { base: "make", past: "made", participle: "made", translation: "fazer / criar", alternatives: [] },
+          { base: "meet", past: "met", participle: "met", translation: "encontrar / conhecer", alternatives: [] },
+          { base: "pay", past: "paid", participle: "paid", translation: "pagar", alternatives: [] },
+          { base: "say", past: "said", participle: "said", translation: "dizer", alternatives: [] },
+          { base: "sell", past: "sold", participle: "sold", translation: "vender", alternatives: [] },
+          { base: "send", past: "sent", participle: "sent", translation: "enviar", alternatives: [] },
+          { base: "sit", past: "sat", participle: "sat", translation: "sentar", alternatives: [] },
+          { base: "sleep", past: "slept", participle: "slept", translation: "dormir", alternatives: [] },
+          { base: "teach", past: "taught", participle: "taught", translation: "ensinar", alternatives: [] },
+          { base: "tell", past: "told", participle: "told", translation: "contar / dizer", alternatives: [] },
+          { base: "think", past: "thought", participle: "thought", translation: "pensar", alternatives: [] },
+          { base: "understand", past: "understood", participle: "understood", translation: "entender", alternatives: [] },
+          { base: "win", past: "won", participle: "won", translation: "vencer / ganhar", alternatives: [] },
+          { base: "come", past: "came", participle: "come", translation: "vir", alternatives: [] },
+          { base: "put", past: "put", participle: "put", translation: "colocar", alternatives: [] },
+          {
+            base: "read", past: "read", participle: "read", translation: "ler",
+            alternatives: [],
+            speechText: "read, red, red",
+            note: "Same spelling in all 3 forms, but pronounced /riːd/ → /rɛd/ → /rɛd/."
+          },
+          { base: "run", past: "ran", participle: "run", translation: "correr", alternatives: [] },
+          {
+            base: "get", past: "got", participle: "gotten", translation: "conseguir / obter",
+            alternatives: ["got"],
+            note: "Both 'gotten' (US) and 'got' (UK) are valid Past Participles."
+          }
+        ],
+
+        getAll() {
+          return this.verbs;
+        }
+      };
+
+      /* =======================================================================
+         2. VERB DECK (Shuffled Non-Repeating Endless Cycle)
+         ======================================================================= */
+      class VerbDeck {
+        constructor(verbPool) {
+          this.pool = [...verbPool];
+          this.deck = [];
+          this.lastVerbBase = null;
+          this.refill();
+        }
+
+        shuffle(arr) {
+          const copy = [...arr];
+          for (let i = copy.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [copy[i], copy[j]] = [copy[j], copy[i]];
+          }
+          return copy;
+        }
+
+        refill() {
+          this.deck = this.shuffle(this.pool);
+          // Prevent repeating the final verb of the previous cycle as the first of the next
+          if (this.deck.length > 1 && this.lastVerbBase && this.deck[0].base === this.lastVerbBase) {
+            const swapIdx = 1 + Math.floor(Math.random() * (this.deck.length - 1));
+            [this.deck[0], this.deck[swapIdx]] = [this.deck[swapIdx], this.deck[0]];
+          }
+        }
+
+        next() {
+          if (this.deck.length === 0) {
+            this.refill();
+          }
+          const verb = this.deck.shift();
+          this.lastVerbBase = verb.base;
+          return verb;
+        }
+      }
+
+      /* =======================================================================
+         3. SMART DISTRACTOR / ANSWER GENERATOR
+         ======================================================================= */
+      class AnswerGenerator {
+        constructor(allVerbs) {
+          this.allVerbs = allVerbs;
+          // Curated plausible ESL overgeneralizations, lookalikes & vowel-shift mistakes
+          this.plausibleMistakes = {
+            be: ["beed", "being", "benn", "beened"],
+            begin: ["begined", "begunned", "beganed", "beginned"],
+            break: ["breaked", "broked", "braked", "brocken"],
+            choose: ["choosed", "chosed", "choosen", "chossen"],
+            do: ["doed", "dided", "doing", "doned"],
+            drink: ["drinked", "dranked", "drinken", "drunken"],
+            drive: ["drived", "droved", "droven", "drivven"],
+            eat: ["eated", "ated", "eating", "eatten"],
+            fall: ["falled", "felled", "fallened", "fellen"],
+            fly: ["flied", "flyed", "flewed", "flowed"],
+            forget: ["forgetted", "forgotted", "forgetten", "forgoted"],
+            give: ["gived", "gaved", "goven", "giveded"],
+            go: ["goed", "wented", "goned", "goen"],
+            know: ["knowed", "knewed", "knowen", "knwon"],
+            ride: ["rided", "roded", "rodden", "riden"],
+            see: ["seed", "sawed", "seeing", "seened"],
+            sing: ["singed", "sanged", "sungen", "singed"],
+            speak: ["speaked", "spoked", "speaken", "spokken"],
+            take: ["taked", "tooked", "tooken", "takken"],
+            wear: ["weared", "wored", "wearen", "worned"],
+            write: ["writed", "wroted", "wroten", "writen"],
+            bring: ["bringed", "broughted", "broughten", "brang", "brung"],
+            build: ["builded", "bilded", "builten", "builted"],
+            buy: ["buyed", "boughted", "boughten", "baught"],
+            catch: ["catched", "caughted", "caughten", "cought"],
+            feel: ["feeled", "felted", "fellen", "feelen"],
+            find: ["finded", "founded", "fanden", "founden"],
+            have: ["haved", "haded", "haven", "hadden"],
+            hear: ["heared", "hearded", "hearen", "hored"],
+            keep: ["keeped", "kepted", "kepen", "kepten"],
+            leave: ["leaved", "lefted", "leften", "leaven"],
+            lose: ["losed", "losted", "loosed", "losten"],
+            make: ["maked", "maded", "maken", "maden"],
+            meet: ["meeted", "metted", "meeten", "metten"],
+            pay: ["payed", "paided", "payen", "paiden"],
+            say: ["sayed", "saided", "sain", "sayen"],
+            sell: ["selled", "solded", "sellen", "solden"],
+            send: ["sended", "sented", "senden", "senten"],
+            sit: ["sitted", "sated", "sitten", "satten"],
+            sleep: ["sleeped", "slepted", "slepten", "slopen"],
+            teach: ["teached", "taughted", "taughten", "tought"],
+            tell: ["telled", "tolded", "tellen", "tolden"],
+            think: ["though", "thoughted", "thoughten", "thinked", "thunk"],
+            understand: ["understanded", "understooded", "understooden", "understond"],
+            win: ["winned", "woned", "wun", "wonned"],
+            come: ["comed", "camed", "comen", "cumen"],
+            put: ["putted", "putten", "potten", "pat"],
+            read: ["readed", "red", "readen", "readded"],
+            run: ["runned", "ranned", "runen", "rannen"],
+            get: ["getted", "goted", "gatten", "gottened"]
+          };
+        }
+
+        /**
+         * Build 3 unique, pedagogically useful options for a given stage:
+         * stage: 'base' | 'past' | 'participle'
+         */
+        generateOptions(verb, stage) {
+          const correctText = verb[stage];
+          // Collect all forbidden (valid) forms so we never mark a legitimate answer wrong
+          const forbidden = new Set([correctText.toLowerCase()]);
+          if (stage === 'participle' && Array.isArray(verb.alternatives)) {
+            verb.alternatives.forEach(a => forbidden.add(a.toLowerCase()));
+          }
+          if (stage === 'past' && Array.isArray(verb.pastAlternatives)) {
+            verb.pastAlternatives.forEach(a => forbidden.add(a.toLowerCase()));
+          }
+
+          const primaryCandidates = [];
+          const fallbackCandidates = [];
+
+          if (stage === 'participle') {
+            // 1. Prioritize verb-specific plausible mistakes (e.g., though, thoughted, thoughten)
+            const mistakes = this.plausibleMistakes[verb.base] || [];
+            mistakes.forEach(m => {
+              if (!forbidden.has(m.toLowerCase())) primaryCandidates.push(m);
+            });
+            // 2. Also include the verb's own Past Simple (or occasionally Base) if distinct
+            if (!forbidden.has(verb.past.toLowerCase())) {
+              primaryCandidates.push(verb.past);
+            }
+            if (!forbidden.has(verb.base.toLowerCase()) && Math.random() < 0.35) {
+              primaryCandidates.push(verb.base);
+            }
+          } else if (stage === 'past') {
+            const mistakes = this.plausibleMistakes[verb.base] || [];
+            mistakes.forEach(m => {
+              if (!forbidden.has(m.toLowerCase())) primaryCandidates.push(m);
+            });
+            if (!forbidden.has(verb.participle.toLowerCase())) {
+              primaryCandidates.push(verb.participle);
+            }
+          } else if (stage === 'base') {
+            // For Challenge Mode Step 1 (Base Form): pick other verbs' base forms
+            const others = this.allVerbs
+              .filter(v => v.base !== verb.base)
+              .sort(() => Math.random() - 0.5)
+              .slice(0, 6)
+              .map(v => v.base);
+            primaryCandidates.push(...others);
+          }
+
+          // Safety fallback pool from other verbs only if primary pool has fewer than 2 unique options
+          const otherRealForms = this.allVerbs
+            .filter(v => v.base !== verb.base)
+            .sort(() => Math.random() - 0.5)
+            .slice(0, 5)
+            .map(v => v[stage]);
+          fallbackCandidates.push(...otherRealForms);
+
+          // Deduplicate and pick 2 distractors, prioritizing verb-specific mistakes first
+          const uniqueDistractors = [];
+          const seen = new Set([...forbidden]);
+          const orderedPool = [
+            ...primaryCandidates.sort(() => Math.random() - 0.5),
+            ...fallbackCandidates.sort(() => Math.random() - 0.5)
+          ];
+
+          for (const item of orderedPool) {
+            const norm = item.toLowerCase();
+            if (!seen.has(norm)) {
+              seen.add(norm);
+              uniqueDistractors.push(item);
+              if (uniqueDistractors.length === 2) break;
+            }
+          }
+
+          const options = [
+            { text: correctText, isCorrect: true },
+            { text: uniqueDistractors[0] || (verb.base + "ed"), isCorrect: false },
+            { text: uniqueDistractors[1] || (verb.base + "en"), isCorrect: false }
+          ];
+
+          // Fisher-Yates shuffle positions
+          for (let i = options.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [options[i], options[j]] = [options[j], options[i]];
+          }
+
+          return options;
+        }
+      }
+
+      /* =======================================================================
+         4. STORAGE MANAGER (Safe In-Memory State Container)
+         ======================================================================= */
+      class StorageManager {
+        constructor() {
+          this.memoryStore = {};
+        }
+
+        save(key, value) {
+          try {
+            this.memoryStore[key] = JSON.parse(JSON.stringify(value));
+            return true;
+          } catch (err) {
+            return false;
+          }
+        }
+
+        load(key, defaultValue) {
+          try {
+            if (Object.prototype.hasOwnProperty.call(this.memoryStore, key)) {
+              return JSON.parse(JSON.stringify(this.memoryStore[key]));
+            }
+          } catch (err) {
+            // Fall back safely
+          }
+          return JSON.parse(JSON.stringify(defaultValue));
+        }
+      }
+
+      /* =======================================================================
+         5. STATISTICS & ACHIEVEMENTS MANAGER
+         ======================================================================= */
+      class StatisticsManager {
+        constructor(storage) {
+          this.storage = storage;
+          this.storageKey = 'verb_courtyard_v2_stats';
+
+          this.achievementsCatalog = [
+            { id: 'first_steps', name: 'First Steps', req: 5, icon: '🥾', desc: '5 consecutive verbs' },
+            { id: 'adventurer', name: 'Adventurer', req: 10, icon: '🧭', desc: '10 consecutive verbs' },
+            { id: 'expert', name: 'Expert', req: 20, icon: '📜', desc: '20 consecutive verbs' },
+            { id: 'verb_master', name: 'Verb Master', req: 30, icon: '👑', desc: '30 consecutive verbs' },
+            { id: 'legendary', name: 'Legendary', req: 50, icon: '🌟', desc: '50 consecutive verbs' }
+          ];
+
+          // Long-term stats
+          this.longTerm = this.storage.load(this.storageKey, {
+            bestStreak: 0,
+            totalCompletedVerbs: 0,
+            totalCorrectAnswers: 0,
+            totalIncorrectAnswers: 0,
+            verbStats: {}, // { [base]: { correct: 0, errors: 0 } }
+            unlockedAchievements: [],
+            settings: {
+              sfxEnabled: true,
+              autoSpeech: true,
+              speechRate: 0.95,
+              mode: 'adventure'
+            }
+          });
+
+          // Separate session stats
+          this.session = {
+            currentStreak: 0,
+            completedVerbs: 0,
+            correctAnswers: 0,
+            incorrectAnswers: 0
+          };
+        }
+
+        persist() {
+          this.storage.save(this.storageKey, this.longTerm);
+        }
+
+        resetSessionRun() {
+          this.session.currentStreak = 0;
+        }
+
+        recordCorrectStep(verbBase, completedVerb) {
+          this.session.correctAnswers += 1;
+          this.longTerm.totalCorrectAnswers += 1;
+
+          if (!this.longTerm.verbStats[verbBase]) {
+            this.longTerm.verbStats[verbBase] = { correct: 0, errors: 0 };
+          }
+
+          const newlyUnlocked = [];
+
+          if (completedVerb) {
+            this.session.currentStreak += 1;
+            this.session.completedVerbs += 1;
+            this.longTerm.totalCompletedVerbs += 1;
+            this.longTerm.verbStats[verbBase].correct += 1;
+
+            if (this.session.currentStreak > this.longTerm.bestStreak) {
+              this.longTerm.bestStreak = this.session.currentStreak;
+            }
+
+            // Check achievements
+            for (const ach of this.achievementsCatalog) {
+              if (
+                this.session.currentStreak >= ach.req &&
+                !this.longTerm.unlockedAchievements.includes(ach.id)
+              ) {
+                this.longTerm.unlockedAchievements.push(ach.id);
+                newlyUnlocked.push(ach);
+              }
+            }
+          }
+
+          this.persist();
+          return newlyUnlocked;
+        }
+
+        recordIncorrectStep(verbBase) {
+          this.session.incorrectAnswers += 1;
+          this.longTerm.totalIncorrectAnswers += 1;
+          if (!this.longTerm.verbStats[verbBase]) {
+            this.longTerm.verbStats[verbBase] = { correct: 0, errors: 0 };
+          }
+          this.longTerm.verbStats[verbBase].errors += 1;
+          this.persist();
+        }
+
+        getAccuracy(correct, incorrect) {
+          const total = correct + incorrect;
+          if (total === 0) return 0;
+          return Math.round((correct / total) * 100);
+        }
+
+        getMostMissedVerbs(limit = 5) {
+          return Object.entries(this.longTerm.verbStats)
+            .filter(([, data]) => data.errors > 0)
+            .sort((a, b) => b[1].errors - a[1].errors)
+            .slice(0, limit)
+            .map(([base, data]) => ({ base, ...data }));
+        }
+      }
+
+      /* =======================================================================
+         6. SOUND ENGINE (16-bit Retro Web Audio Synthesizer — Zero External URLs)
+         ======================================================================= */
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.enabled = true;
+        }
+
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              this.ctx = new AudioCtx();
+            }
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+
+        playTone(freq, duration, type = 'square', volume = 0.08, delay = 0, slideTo = null) {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo) {
+            osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+          }
+
+          gain.gain.setValueAtTime(volume, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        }
+
+        playNoise(duration = 0.16, volume = 0.1) {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+
+          const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+          }
+
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.value = 950;
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(volume, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          noise.start();
+        }
+
+        playJump() {
+          this.playTone(230, 0.14, 'square', 0.06, 0, 520);
+        }
+
+        playLand() {
+          this.playTone(130, 0.07, 'triangle', 0.09, 0, 70);
+        }
+
+        playCorrect() {
+          this.playTone(523.25, 0.11, 'square', 0.06, 0);     // C5
+          this.playTone(659.25, 0.11, 'square', 0.06, 0.08);  // E5
+          this.playTone(783.99, 0.14, 'square', 0.07, 0.16);  // G5
+          this.playTone(1046.5, 0.22, 'triangle', 0.08, 0.24);// C6
+        }
+
+        playCrack() {
+          this.playNoise(0.22, 0.14);
+          this.playTone(110, 0.18, 'sawtooth', 0.08, 0, 55);
+        }
+
+        playFall() {
+          this.playTone(460, 0.52, 'sawtooth', 0.06, 0, 110);
+        }
+
+        playGameOver() {
+          this.playTone(349.23, 0.16, 'triangle', 0.08, 0);
+          this.playTone(329.63, 0.16, 'triangle', 0.08, 0.16);
+          this.playTone(293.66, 0.18, 'triangle', 0.08, 0.32);
+          this.playTone(220.0, 0.36, 'sawtooth', 0.07, 0.50);
+        }
+
+        playAchievement() {
+          const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+          notes.forEach((n, idx) => {
+            this.playTone(n, 0.16, 'square', 0.065, idx * 0.085);
+          });
+        }
+
+        playClick() {
+          this.playTone(620, 0.04, 'square', 0.04);
+        }
+      }
+
+      /* =======================================================================
+         7. SPEECH ENGINE (Web Speech API — American English Trio Pronunciation)
+         ======================================================================= */
+      class SpeechEngine {
+        constructor() {
+          this.supported = typeof window !== 'undefined' && 'speechSynthesis' in window;
+          this.rate = 0.95;
+          this.usVoice = null;
+
+          if (this.supported) {
+            this.loadVoices();
+            if (window.speechSynthesis.onvoiceschanged !== undefined) {
+              window.speechSynthesis.onvoiceschanged = () => this.loadVoices();
+            }
+          }
+        }
+
+        loadVoices() {
+          if (!this.supported) return;
+          const voices = window.speechSynthesis.getVoices();
+          this.usVoice =
+            voices.find(v => v.lang === 'en-US' && /Google|Samantha|Alex|Natural/i.test(v.name)) ||
+            voices.find(v => v.lang === 'en-US') ||
+            voices.find(v => v.lang && v.lang.startsWith('en')) ||
+            null;
+        }
+
+        speakVerbTrio(verb) {
+          if (!this.supported || !verb) return;
+          try {
+            window.speechSynthesis.cancel();
+            const text = verb.speechText || `${verb.base}, ${verb.past}, ${verb.participle}`;
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'en-US';
+            utter.rate = this.rate;
+            if (this.usVoice) utter.voice = this.usVoice;
+            window.speechSynthesis.speak(utter);
+          } catch (err) {
+            // Gracefully ignore speech errors
+          }
+        }
+      }
+
+      /* =======================================================================
+         8. ENVIRONMENT MANAGER (6 Progressive Realms Based on Streak)
+         ======================================================================= */
+      class EnvironmentManager {
+        constructor() {
+          this.realms = [
+            {
+              id: 'courtyard',
+              name: 'Ancient Courtyard',
+              minStreak: 0,
+              icon: '🏛️',
+              skyTop: [78, 128, 168],
+              skyBottom: [219, 178, 130],
+              hillFar: '#6b6257',
+              hillNear: '#4d463c',
+              platTop: '#b7a98f',
+              platFace: '#7a6c58',
+              platTrim: '#638c4e',
+              platHighlight: '#e8dfc8',
+              particleColor: 'rgba(255, 240, 185, 0.7)',
+              ambientType: 'dust'
+            },
+            {
+              id: 'forest',
+              name: 'Forest Ruins',
+              minStreak: 6,
+              icon: '🌲',
+              skyTop: [22, 54, 52],
+              skyBottom: [72, 126, 98],
+              hillFar: '#214036',
+              hillNear: '#172e26',
+              platTop: '#839973',
+              platFace: '#54614a',
+              platTrim: '#3fa35b',
+              platHighlight: '#cbe8b0',
+              particleColor: 'rgba(180, 255, 130, 0.85)',
+              ambientType: 'fireflies'
+            },
+            {
+              id: 'temple',
+              name: 'Forgotten Temple',
+              minStreak: 11,
+              icon: '⛩️',
+              skyTop: [74, 34, 42],
+              skyBottom: [212, 118, 62],
+              hillFar: '#5c3128',
+              hillNear: '#3d1f1b',
+              platTop: '#cf9e63',
+              platFace: '#8a5d32',
+              platTrim: '#e07a38',
+              platHighlight: '#f7d8a6',
+              particleColor: 'rgba(255, 185, 80, 0.85)',
+              ambientType: 'embers'
+            },
+            {
+              id: 'cavern',
+              name: 'Underground Cavern',
+              minStreak: 21,
+              icon: '💎',
+              skyTop: [14, 18, 40],
+              skyBottom: [40, 32, 74],
+              hillFar: '#241f45',
+              hillNear: '#16132b',
+              platTop: '#6c7399',
+              platFace: '#3d4161',
+              platTrim: '#38bdf8',
+              platHighlight: '#a5f3fc',
+              particleColor: 'rgba(103, 232, 249, 0.85)',
+              ambientType: 'crystals'
+            },
+            {
+              id: 'castle',
+              name: 'Ancient Castle',
+              minStreak: 36,
+              icon: '🏰',
+              skyTop: [24, 20, 44],
+              skyBottom: [78, 60, 108],
+              hillFar: '#32294a',
+              hillNear: '#201a30',
+              platTop: '#8c8a9e',
+              platFace: '#514f61',
+              platTrim: '#a855f7',
+              platHighlight: '#e9d5ff',
+              particleColor: 'rgba(216, 180, 254, 0.75)',
+              ambientType: 'mist'
+            },
+            {
+              id: 'legendary',
+              name: 'Legendary Realm',
+              minStreak: 51,
+              icon: '🌌',
+              skyTop: [12, 10, 34],
+              skyBottom: [68, 36, 110],
+              hillFar: '#2c1c54',
+              hillNear: '#1a1036',
+              platTop: '#e6c567',
+              platFace: '#87621d',
+              platTrim: '#fde047',
+              platHighlight: '#fef9c3',
+              particleColor: 'rgba(254, 240, 138, 0.92)',
+              ambientType: 'stars'
+            }
+          ];
+
+          this.currentIndex = 0;
+          this.currentSkyTop = [...this.realms[0].skyTop];
+          this.currentSkyBottom = [...this.realms[0].skyBottom];
+          this.ambientParticles = [];
+          this.initParticles();
+        }
+
+        initParticles() {
+          this.ambientParticles = [];
+          for (let i = 0; i < 38; i++) {
+            this.ambientParticles.push({
+              x: Math.random(),
+              y: Math.random(),
+              size: 2 + Math.random() * 3,
+              speedX: (Math.random() - 0.5) * 0.03,
+              speedY: -0.015 - Math.random() * 0.03,
+              phase: Math.random() * Math.PI * 2
+            });
+          }
+        }
+
+        getRealmForStreak(streak) {
+          let idx = 0;
+          for (let i = this.realms.length - 1; i >= 0; i--) {
+            if (streak >= this.realms[i].minStreak) {
+              idx = i;
+              break;
+            }
+          }
+          return idx;
+        }
+
+        updateForStreak(streak) {
+          const newIdx = this.getRealmForStreak(streak);
+          const changed = newIdx !== this.currentIndex;
+          this.currentIndex = newIdx;
+          return { changed, realm: this.realms[this.currentIndex] };
+        }
+
+        getCurrentRealm() {
+          return this.realms[this.currentIndex];
+        }
+
+        update(dt) {
+          const target = this.getCurrentRealm();
+          const lerpSpeed = Math.min(1, dt * 2.2);
+          for (let i = 0; i < 3; i++) {
+            this.currentSkyTop[i] += (target.skyTop[i] - this.currentSkyTop[i]) * lerpSpeed;
+            this.currentSkyBottom[i] += (target.skyBottom[i] - this.currentSkyBottom[i]) * lerpSpeed;
+          }
+
+          for (const p of this.ambientParticles) {
+            p.x += p.speedX * dt;
+            p.y += p.speedY * dt;
+            p.phase += dt * 3;
+            if (p.y < -0.05) { p.y = 1.05; p.x = Math.random(); }
+            if (p.x < -0.05) p.x = 1.05;
+            if (p.x > 1.05) p.x = -0.05;
+          }
+        }
+
+        drawBackground(ctx, width, height, cameraX, time) {
+          const realm = this.getCurrentRealm();
+          const topCol = `rgb(${Math.round(this.currentSkyTop[0])}, ${Math.round(this.currentSkyTop[1])}, ${Math.round(this.currentSkyTop[2])})`;
+          const botCol = `rgb(${Math.round(this.currentSkyBottom[0])}, ${Math.round(this.currentSkyBottom[1])}, ${Math.round(this.currentSkyBottom[2])})`;
+
+          // 1. Sky Gradient
+          const grad = ctx.createLinearGradient(0, 0, 0, height);
+          grad.addColorStop(0, topCol);
+          grad.addColorStop(1, botCol);
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, width, height);
+
+          // 2. Celestial Body / Aurora / Cave Ceiling Glow
+          if (realm.id === 'courtyard' || realm.id === 'temple') {
+            ctx.save();
+            ctx.fillStyle = realm.id === 'courtyard' ? 'rgba(255, 244, 200, 0.32)' : 'rgba(255, 190, 110, 0.38)';
+            ctx.beginPath();
+            ctx.arc(width * 0.78, height * 0.24, Math.min(width, height) * 0.11, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = realm.id === 'courtyard' ? '#fff7d6' : '#ffd08a';
+            ctx.beginPath();
+            ctx.arc(width * 0.78, height * 0.24, Math.min(width, height) * 0.065, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          } else if (realm.id === 'castle' || realm.id === 'legendary') {
+            // Moon & Twinkling Stars
+            ctx.fillStyle = '#f8fafc';
+            for (let i = 0; i < 36; i++) {
+              const sx = ((i * 197 + 53) % width);
+              const sy = ((i * 89 + 21) % (height * 0.55));
+              const alpha = 0.35 + 0.65 * Math.abs(Math.sin(time * 2 + i));
+              ctx.globalAlpha = alpha;
+              ctx.fillRect(sx, sy, 2, 2);
+            }
+            ctx.globalAlpha = 1;
+            if (realm.id === 'castle') {
+              ctx.fillStyle = '#e2e8f0';
+              ctx.beginPath();
+              ctx.arc(width * 0.8, height * 0.22, 30, 0, Math.PI * 2);
+              ctx.fill();
+            } else {
+              // Legendary Aurora Ribbon
+              ctx.save();
+              const aurGrad = ctx.createLinearGradient(0, height * 0.1, width, height * 0.35);
+              aurGrad.addColorStop(0, 'rgba(56, 189, 248, 0.0)');
+              aurGrad.addColorStop(0.4, 'rgba(168, 85, 247, 0.28)');
+              aurGrad.addColorStop(0.7, 'rgba(250, 204, 21, 0.24)');
+              aurGrad.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+              ctx.fillStyle = aurGrad;
+              ctx.beginPath();
+              ctx.moveTo(0, height * 0.24);
+              for (let x = 0; x <= width; x += 40) {
+                const y = height * 0.22 + Math.sin(x * 0.006 + time) * 28;
+                ctx.lineTo(x, y);
+              }
+              ctx.lineTo(width, height * 0.42);
+              ctx.lineTo(0, height * 0.42);
+              ctx.closePath();
+              ctx.fill();
+              ctx.restore();
+            }
+          }
+
+          // 3. Far Parallax Silhouette (Ruins, Trees, Pillars, Towers, Stalactites)
+          this.drawParallaxLayer(ctx, width, height, cameraX * 0.14, realm.hillFar, height * 0.62, 160, realm.id, true);
+          // 4. Near Parallax Silhouette
+          this.drawParallaxLayer(ctx, width, height, cameraX * 0.3, realm.hillNear, height * 0.74, 120, realm.id, false);
+
+          // 5. Cavern Stalactites at top if Underground Cavern
+          if (realm.id === 'cavern') {
+            ctx.fillStyle = '#120f24';
+            const step = 90;
+            const offset = -(cameraX * 0.25) % step;
+            for (let x = offset - step; x < width + step; x += step) {
+              const h = 38 + Math.abs(Math.sin(x * 0.05)) * 42;
+              ctx.beginPath();
+              ctx.moveTo(x, 0);
+              ctx.lineTo(x + step * 0.5, h);
+              ctx.lineTo(x + step, 0);
+              ctx.closePath();
+              ctx.fill();
+            }
+          }
+
+          // 6. Ambient Floating Particles
+          ctx.save();
+          for (const p of this.ambientParticles) {
+            const px = ((p.x * width - cameraX * 0.12) % width + width) % width;
+            const py = p.y * height;
+            const pulse = 0.45 + 0.55 * Math.sin(p.phase);
+            ctx.globalAlpha = pulse;
+            ctx.fillStyle = realm.particleColor;
+            ctx.fillRect(Math.round(px), Math.round(py), Math.round(p.size), Math.round(p.size));
+          }
+          ctx.restore();
+        }
+
+        drawParallaxLayer(ctx, width, height, scrollX, color, baseY, segmentW, realmId, isFar) {
+          ctx.fillStyle = color;
+          const startIdx = Math.floor(scrollX / segmentW) - 1;
+          const count = Math.ceil(width / segmentW) + 3;
+
+          ctx.beginPath();
+          ctx.moveTo(0, height);
+          for (let i = 0; i <= count; i++) {
+            const worldIdx = startIdx + i;
+            const sx = worldIdx * segmentW - scrollX;
+            const hash = Math.abs(Math.sin(worldIdx * 12.9898) * 43758.5453) % 1;
+            const bump = hash * (isFar ? 75 : 52);
+            ctx.lineTo(sx, baseY - bump);
+
+            // Add realm-specific architectural silhouettes
+            if (realmId === 'courtyard' && hash > 0.55) {
+              // Stone aqueduct arch pillar
+              ctx.fillRect(sx - 12, baseY - bump - 46, 24, 60);
+            } else if (realmId === 'forest' && hash > 0.35) {
+              // Pixel pine tree silhouette
+              ctx.fillRect(sx - 5, baseY - bump - 34, 10, 40);
+              ctx.fillRect(sx - 18, baseY - bump - 26, 36, 14);
+              ctx.fillRect(sx - 12, baseY - bump - 40, 24, 14);
+            } else if (realmId === 'temple' && hash > 0.5) {
+              // Stepped temple silhouette
+              ctx.fillRect(sx - 24, baseY - bump - 26, 48, 30);
+              ctx.fillRect(sx - 14, baseY - bump - 42, 28, 18);
+            } else if (realmId === 'castle' && hash > 0.52) {
+              // Castle battlement tower
+              ctx.fillRect(sx - 18, baseY - bump - 56, 36, 60);
+              ctx.fillRect(sx - 20, baseY - bump - 64, 10, 10);
+              ctx.fillRect(sx - 5, baseY - bump - 64, 10, 10);
+              ctx.fillRect(sx + 10, baseY - bump - 64, 10, 10);
+            }
+          }
+          ctx.lineTo(width, height);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      /* =======================================================================
+         9. CHARACTER CONTROLLER (16-bit Pixel-Art Explorer Sprite + States)
+         ======================================================================= */
+      class CharacterController {
+        constructor() {
+          this.x = 0;
+          this.y = 0;
+          this.vx = 0;
+          this.vy = 0;
+          this.state = 'IDLE'; // IDLE | JUMP | LANDING | VICTORY | FALLING
+          this.stateTimer = 0;
+          this.facing = 1;
+
+          // Jump arc parameters
+          this.jumpStart = { x: 0, y: 0 };
+          this.jumpTarget = { x: 0, y: 0 };
+          this.jumpProgress = 0;
+          this.jumpDuration = 0.42;
+          this.jumpArcHeight = 76;
+          this.onJumpComplete = null;
+
+          // Visual squash & stretch
+          this.scaleX = 1;
+          this.scaleY = 1;
+          this.hatOffsetY = 0;
+        }
+
+        placeOnPlatform(platform) {
+          this.x = platform.x + platform.w * 0.5;
+          this.y = platform.y;
+          this.vx = 0;
+          this.vy = 0;
+          this.state = 'IDLE';
+          this.stateTimer = 0;
+          this.scaleX = 1;
+          this.scaleY = 1;
+          this.hatOffsetY = 0;
+        }
+
+        jumpTo(platform, onComplete) {
+          this.jumpStart = { x: this.x, y: this.y };
+          this.jumpTarget = { x: platform.x + platform.w * 0.5, y: platform.y };
+          this.jumpProgress = 0;
+          const dist = Math.hypot(this.jumpTarget.x - this.jumpStart.x, this.jumpTarget.y - this.jumpStart.y);
+          this.jumpDuration = Math.max(0.32, Math.min(0.48, dist / 650));
+          this.jumpArcHeight = Math.max(68, Math.min(115, dist * 0.28));
+          this.state = 'JUMP';
+          this.stateTimer = 0;
+          this.onJumpComplete = onComplete;
+        }
+
+        triggerLanding() {
+          this.state = 'LANDING';
+          this.stateTimer = 0;
+          this.scaleX = 1.22;
+          this.scaleY = 0.78;
+        }
+
+        triggerVictory() {
+          this.state = 'VICTORY';
+          this.stateTimer = 0;
+        }
+
+        triggerFall() {
+          this.state = 'FALLING';
+          this.stateTimer = 0;
+          this.vx = 28;
+          this.vy = -120;
+          this.hatOffsetY = 0;
+        }
+
+        update(dt) {
+          this.stateTimer += dt;
+
+          // Smoothly relax squash & stretch back to 1
+          this.scaleX += (1 - this.scaleX) * Math.min(1, dt * 14);
+          this.scaleY += (1 - this.scaleY) * Math.min(1, dt * 14);
+
+          if (this.state === 'JUMP') {
+            this.jumpProgress += dt / this.jumpDuration;
+            if (this.jumpProgress >= 1) {
+              this.jumpProgress = 1;
+              this.x = this.jumpTarget.x;
+              this.y = this.jumpTarget.y;
+              const cb = this.onJumpComplete;
+              this.onJumpComplete = null;
+              if (cb) cb();
+            } else {
+              const t = this.jumpProgress;
+              // Smooth ease-in-out horizontally, parabolic arc vertically
+              const easeT = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+              this.x = this.jumpStart.x + (this.jumpTarget.x - this.jumpStart.x) * easeT;
+              const linearY = this.jumpStart.y + (this.jumpTarget.y - this.jumpStart.y) * t;
+              const arc = 4 * t * (1 - t) * this.jumpArcHeight;
+              this.y = linearY - arc;
+
+              // Slight stretch at takeoff/peak
+              this.scaleX = 0.9;
+              this.scaleY = 1.12;
+            }
+          } else if (this.state === 'LANDING') {
+            if (this.stateTimer > 0.16) {
+              this.state = 'IDLE';
+              this.stateTimer = 0;
+            }
+          } else if (this.state === 'FALLING') {
+            this.vy += 1250 * dt; // Gravity
+            this.x += this.vx * dt;
+            this.y += this.vy * dt;
+            this.hatOffsetY -= 55 * dt; // Hat floats slightly above explorer
+          }
+        }
+
+        /**
+         * Draw a charming 16-bit Pixel-Art Explorer using crisp pixel blocks.
+         * Designed so sprite sheets can easily replace this method later.
+         */
+        draw(ctx, time) {
+          ctx.save();
+          const px = 3.5; // Pixel block size
+          const bob =
+            this.state === 'IDLE'
+              ? Math.sin(time * 5.2) * 2
+              : this.state === 'VICTORY'
+              ? -Math.abs(Math.sin(time * 14)) * 12
+              : 0;
+
+          ctx.translate(Math.round(this.x), Math.round(this.y + bob));
+          ctx.scale(this.scaleX * this.facing, this.scaleY);
+
+          // Ground shadow (when not falling)
+          if (this.state !== 'FALLING' && this.state !== 'JUMP') {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+            ctx.beginPath();
+            ctx.ellipse(0, 2, 18, 5, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Helper to draw a pixel-aligned rectangle relative to explorer feet (0, 0)
+          const rect = (gx, gy, gw, gh, color) => {
+            ctx.fillStyle = color;
+            ctx.fillRect(Math.round(gx * px), Math.round(gy * px), Math.round(gw * px), Math.round(gh * px));
+          };
+
+          const isJumping = this.state === 'JUMP';
+          const isVictory = this.state === 'VICTORY';
+          const isFalling = this.state === 'FALLING';
+          const flail = isFalling ? Math.sin(time * 28) > 0 : false;
+          const blink = this.state === 'IDLE' && (Math.sin(time * 1.3) > 0.96);
+
+          // --- Backpack (behind torso) ---
+          rect(-6, -10, 3, 6, '#7c4a21');
+          rect(-5, -9, 2, 2, '#b0723b');
+
+          // --- Boots / Legs ---
+          if (isJumping) {
+            rect(-3, -4, 3, 3, '#3b2416');
+            rect(1, -5, 3, 3, '#3b2416');
+          } else if (isFalling) {
+            rect(flail ? -4 : -2, -3, 3, 3, '#3b2416');
+            rect(flail ? 2 : 0, -4, 3, 3, '#3b2416');
+          } else {
+            rect(-3, -3, 3, 3, '#3b2416');
+            rect(1, -3, 3, 3, '#3b2416');
+          }
+
+          // --- Pants ---
+          rect(-3, -6, 6, 3, '#4c5d73');
+
+          // --- Explorer Tunic ---
+          rect(-4, -11, 8, 5, '#d4a359');
+          rect(-4, -7, 8, 1, '#5e391b'); // Belt
+          rect(-1, -7, 2, 1, '#facc15'); // Gold buckle
+
+          // --- Fluttering Red Scarf ---
+          const scarfWave = Math.round(Math.sin(time * (isJumping || isFalling ? 18 : 7)));
+          rect(-4, -12, 8, 2, '#dc2626');
+          rect(-7, -11 + scarfWave * 0.5, 3, 2, '#ef4444');
+
+          // --- Arms ---
+          if (isVictory) {
+            // Both arms raised triumphantly!
+            rect(-6, -15, 2, 5, '#d4a359');
+            rect(-6, -16, 2, 2, '#ffdbac');
+            rect(4, -15, 2, 5, '#d4a359');
+            rect(4, -16, 2, 2, '#ffdbac');
+          } else if (isFalling) {
+            rect(-6, flail ? -15 : -12, 2, 4, '#d4a359');
+            rect(4, flail ? -12 : -15, 2, 4, '#d4a359');
+          } else if (isJumping) {
+            rect(-5, -13, 2, 4, '#d4a359');
+            rect(4, -14, 2, 4, '#d4a359');
+          } else {
+            rect(-5, -10, 2, 4, '#c08f46');
+            rect(4, -10, 2, 4, '#c08f46');
+            rect(4, -7, 2, 1, '#ffdbac');
+          }
+
+          // --- Head ---
+          rect(-3, -17, 7, 5, '#ffdbac');
+          // Hair sideburn
+          rect(-3, -16, 1, 3, '#5c3317');
+          // Eyes
+          if (isFalling) {
+            // Surprised O-eyes
+            rect(0, -15, 1, 2, '#1e1b18');
+            rect(2, -15, 1, 2, '#1e1b18');
+            rect(1, -13, 1, 1, '#991b1b'); // Surprised mouth
+          } else if (!blink) {
+            rect(0, -15, 1, 2, '#1e1b18');
+            rect(2, -15, 1, 2, '#1e1b18');
+            if (isVictory) {
+              rect(1, -13, 2, 1, '#9a3412'); // Big smile
+            }
+          } else {
+            rect(0, -14, 1, 1, '#1e1b18');
+            rect(2, -14, 1, 1, '#1e1b18');
+          }
+
+          // --- Explorer Hat (detaches slightly upward when falling!) ---
+          ctx.save();
+          ctx.translate(0, this.hatOffsetY);
+          rect(-5, -18, 11, 2, '#8c5a2b'); // Brim
+          rect(-3, -21, 7, 3, '#a46b35');  // Crown
+          rect(-3, -19, 7, 1, '#dc2626');  // Hatband
+          rect(-4, -22, 2, 2, '#4ade80');  // Little green adventure feather!
+          ctx.restore();
+
+          ctx.restore();
+        }
+      }
+
+      /* =======================================================================
+         10. PLATFORM CONTROLLER (Continuous World Platforms + Collapse Physics)
+         ======================================================================= */
+      class PlatformController {
+        constructor() {
+          this.platforms = [];
+          this.hoveredId = null;
+          this.nextId = 1;
+        }
+
+        reset() {
+          this.platforms = [];
+          this.hoveredId = null;
+          this.nextId = 1;
+        }
+
+        createPlatform({ x, y, w, h, label, sublabel, isCorrect = true, selectable = false, keyHint = '' }) {
+          const p = {
+            id: this.nextId++,
+            x,
+            y,
+            w,
+            h,
+            label: label || '',
+            sublabel: sublabel || '',
+            isCorrect,
+            selectable,
+            keyHint,
+            state: 'ACTIVE', // ACTIVE | CRACKING | COLLAPSED | COMPLETED | FADED
+            crackProgress: 0,
+            alpha: 1,
+            riseOffset: 32, // Smooth rise-in animation
+            shakeX: 0,
+            shakeY: 0,
+            debris: []
+          };
+          this.platforms.push(p);
+          return p;
+        }
+
+        pruneOldPlatforms(cameraX) {
+          // Keep platforms near or ahead of the camera so memory stays lean during endless runs
+          this.platforms = this.platforms.filter(p => p.x + p.w > cameraX - 500 && p.alpha > 0.02);
+        }
+
+        startCrack(platform) {
+          platform.state = 'CRACKING';
+          platform.crackProgress = 0;
+        }
+
+        collapsePlatform(platform, realm) {
+          platform.state = 'COLLAPSED';
+          platform.debris = [];
+          for (let i = 0; i < 14; i++) {
+            platform.debris.push({
+              x: platform.x + Math.random() * platform.w,
+              y: platform.y + Math.random() * platform.h,
+              vx: (Math.random() - 0.5) * 180,
+              vy: -60 - Math.random() * 110,
+              size: 8 + Math.random() * 14,
+              color: i % 2 === 0 ? realm.platTop : realm.platFace,
+              rot: Math.random() * Math.PI
+            });
+          }
+        }
+
+        update(dt) {
+          for (const p of this.platforms) {
+            // Smooth rise-in
+            if (p.riseOffset > 0.2) {
+              p.riseOffset *= Math.pow(0.001, dt);
+            } else {
+              p.riseOffset = 0;
+            }
+
+            if (p.state === 'CRACKING') {
+              p.crackProgress = Math.min(1, p.crackProgress + dt * 4.2);
+              p.shakeX = (Math.random() - 0.5) * 8;
+              p.shakeY = (Math.random() - 0.5) * 5;
+            } else {
+              p.shakeX = 0;
+              p.shakeY = 0;
+            }
+
+            if (p.state === 'COLLAPSED') {
+              for (const d of p.debris) {
+                d.vy += 980 * dt;
+                d.x += d.vx * dt;
+                d.y += d.vy * dt;
+              }
+            }
+
+            if (p.state === 'FADED') {
+              p.alpha = Math.max(0, p.alpha - dt * 2.8);
+            }
+          }
+        }
+
+        getPlatformAt(worldX, worldY) {
+          for (let i = this.platforms.length - 1; i >= 0; i--) {
+            const p = this.platforms[i];
+            if (!p.selectable || p.state !== 'ACTIVE') continue;
+            // Generous touch/click padding (+8px around platform)
+            if (
+              worldX >= p.x - 8 &&
+              worldX <= p.x + p.w + 8 &&
+              worldY >= p.y - 10 &&
+              worldY <= p.y + p.h + 10
+            ) {
+              return p;
+            }
+          }
+          return null;
+        }
+
+        draw(ctx, realm, time) {
+          for (const p of this.platforms) {
+            if (p.alpha <= 0.02) continue;
+
+            if (p.state === 'COLLAPSED') {
+              for (const d of p.debris) {
+                ctx.fillStyle = d.color;
+                ctx.fillRect(Math.round(d.x), Math.round(d.y), Math.round(d.size), Math.round(d.size * 0.8));
+                ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+                ctx.strokeRect(Math.round(d.x), Math.round(d.y), Math.round(d.size), Math.round(d.size * 0.8));
+              }
+              continue;
+            }
+
+            ctx.save();
+            ctx.globalAlpha = p.alpha;
+
+            const isHovered = p.selectable && p.state === 'ACTIVE' && this.hoveredId === p.id;
+            const hoverLift = isHovered ? -4 : 0;
+            const px = Math.round(p.x + p.shakeX);
+            const py = Math.round(p.y + p.riseOffset + p.shakeY + hoverLift);
+            const pw = Math.round(p.w);
+            const ph = Math.round(p.h);
+
+            // Glow halo for active selectable platforms
+            if (p.selectable && p.state === 'ACTIVE') {
+              const pulse = 0.45 + 0.35 * Math.sin(time * 5 + p.id);
+              ctx.shadowColor = isHovered ? '#fde047' : realm.platHighlight;
+              ctx.shadowBlur = isHovered ? 22 : 12 * pulse;
+            }
+
+            // Stone Drop Shadow
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+            ctx.fillRect(px + 4, py + ph - 2, pw - 4, 12);
+            ctx.shadowBlur = 0;
+
+            // Main Stone Slab Body
+            ctx.fillStyle = realm.platFace;
+            ctx.fillRect(px, py, pw, ph);
+
+            // Top Walkable Cap
+            ctx.fillStyle = realm.platTop;
+            ctx.fillRect(px, py, pw, 16);
+
+            // Pixel Highlight Rim
+            ctx.fillStyle = isHovered ? '#fef08a' : realm.platHighlight;
+            ctx.fillRect(px + 2, py + 2, pw - 4, 4);
+
+            // Moss / Crystal / Rune Trim Accents
+            ctx.fillStyle = realm.platTrim;
+            ctx.fillRect(px + 8, py + 12, 18, 5);
+            ctx.fillRect(px + pw - 34, py + 12, 22, 5);
+
+            // Carved Stone Brick Lines
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.32)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(px + 1, py + 1, pw - 2, ph - 2);
+            ctx.beginPath();
+            ctx.moveTo(px + 2, py + 16);
+            ctx.lineTo(px + pw - 2, py + 16);
+            ctx.moveTo(px + pw * 0.34, py + 16);
+            ctx.lineTo(px + pw * 0.34, py + ph - 2);
+            ctx.moveTo(px + pw * 0.68, py + 16);
+            ctx.lineTo(px + pw * 0.68, py + ph - 2);
+            ctx.stroke();
+
+            // Selectable Golden Border
+            if (p.selectable && p.state === 'ACTIVE') {
+              ctx.strokeStyle = isHovered ? '#fde047' : 'rgba(250, 204, 21, 0.72)';
+              ctx.lineWidth = isHovered ? 3 : 2;
+              ctx.strokeRect(px - 1, py - 1, pw + 2, ph + 2);
+            }
+
+            // Completed Emerald Check Accent
+            if (p.state === 'COMPLETED') {
+              ctx.strokeStyle = 'rgba(74, 222, 128, 0.7)';
+              ctx.lineWidth = 2;
+              ctx.strokeRect(px, py, pw, ph);
+            }
+
+            // Crack Overlay (Wrong Answer!)
+            if (p.state === 'CRACKING') {
+              ctx.strokeStyle = '#18100d';
+              ctx.lineWidth = 3;
+              ctx.beginPath();
+              ctx.moveTo(px + pw * 0.5, py);
+              ctx.lineTo(px + pw * 0.44, py + ph * 0.38);
+              ctx.lineTo(px + pw * 0.56, py + ph * 0.65);
+              ctx.lineTo(px + pw * 0.48, py + ph);
+              ctx.moveTo(px + pw * 0.44, py + ph * 0.38);
+              ctx.lineTo(px + pw * 0.25, py + ph * 0.55);
+              ctx.moveTo(px + pw * 0.56, py + ph * 0.65);
+              ctx.lineTo(px + pw * 0.76, py + ph * 0.5);
+              ctx.stroke();
+            }
+
+            // Platform Word Label (High-Contrast Retro Pill)
+            if (p.label) {
+              const displayText = p.label.toUpperCase();
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+
+              // Dark backing strip for guaranteed legibility in every environment
+              const stripY = py + 18;
+              const stripH = ph - 24;
+              ctx.fillStyle = 'rgba(20, 14, 11, 0.76)';
+              ctx.fillRect(px + 8, stripY, pw - 16, stripH);
+
+              // Auto-fit font size for long verbs like "UNDERSTOOD"
+              const fontSize = displayText.length > 9 ? 13 : displayText.length > 7 ? 15 : 17;
+              ctx.font = `900 ${fontSize}px "Nunito", sans-serif`;
+              ctx.fillStyle = isHovered ? '#fef08a' : '#fffbeb';
+              ctx.fillText(displayText, px + pw * 0.5, stripY + stripH * 0.52);
+
+              // Optional Key Hint Badge [1] [2] [3]
+              if (p.keyHint && p.selectable && p.state === 'ACTIVE') {
+                ctx.fillStyle = isHovered ? '#facc15' : '#3a2c24';
+                ctx.fillRect(px + 8, py - 12, 22, 18);
+                ctx.strokeStyle = '#facc15';
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(px + 8, py - 12, 22, 18);
+                ctx.font = '700 10px "Press Start 2P", monospace';
+                ctx.fillStyle = isHovered ? '#1a1106' : '#fef08a';
+                ctx.fillText(p.keyHint, px + 19, py - 2);
+              }
+
+              // Small Stage Sub-label Badge (BASE / PAST / ?)
+              if (p.sublabel) {
+                ctx.font = '700 8px "Press Start 2P", monospace';
+                ctx.fillStyle = '#fde68a';
+                ctx.fillText(p.sublabel, px + pw * 0.5, py - 8);
+              }
+            }
+
+            ctx.restore();
+          }
+        }
+      }
+
+      /* =======================================================================
+         11. CAMERA CONTROLLER (Smooth Horizontal Progression & Fall Follow)
+         ======================================================================= */
+      class CameraController {
+        constructor() {
+          this.x = 0;
+          this.y = 0;
+          this.targetX = 0;
+          this.targetY = 0;
+          this.shakeTime = 0;
+          this.shakeIntensity = 0;
+        }
+
+        snapTo(x, y) {
+          this.x = x;
+          this.y = y;
+          this.targetX = x;
+          this.targetY = y;
+        }
+
+        setTarget(x, y) {
+          this.targetX = x;
+          this.targetY = y;
+        }
+
+        shake(duration = 0.25, intensity = 8) {
+          this.shakeTime = duration;
+          this.shakeIntensity = intensity;
+        }
+
+        update(dt) {
+          const smooth = Math.min(1, dt * 6.5);
+          this.x += (this.targetX - this.x) * smooth;
+          this.y += (this.targetY - this.y) * smooth;
+          if (this.shakeTime > 0) {
+            this.shakeTime = Math.max(0, this.shakeTime - dt);
+          }
+        }
+
+        getOffset() {
+          let sx = 0;
+          let sy = 0;
+          if (this.shakeTime > 0) {
+            sx = (Math.random() - 0.5) * this.shakeIntensity * 2;
+            sy = (Math.random() - 0.5) * this.shakeIntensity * 2;
+          }
+          return { x: this.x + sx, y: this.y + sy };
+        }
+      }
+
+      /* =======================================================================
+         12. ANIMATION CONTROLLER (Particles, Floating Text, Dust Puffs)
+         ======================================================================= */
+      class AnimationController {
+        constructor() {
+          this.particles = [];
+          this.floatingTexts = [];
+        }
+
+        reset() {
+          this.particles = [];
+          this.floatingTexts = [];
+        }
+
+        spawnLandingDust(x, y) {
+          for (let i = 0; i < 8; i++) {
+            this.particles.push({
+              x: x + (Math.random() - 0.5) * 24,
+              y: y - 2,
+              vx: (Math.random() - 0.5) * 90,
+              vy: -20 - Math.random() * 45,
+              size: 4 + Math.random() * 4,
+              color: '#d6cbb8',
+              life: 0.42,
+              maxLife: 0.42
+            });
+          }
+        }
+
+        spawnVictoryBurst(x, y) {
+          const colors = ['#fde047', '#4ade80', '#38bdf8', '#fb923c', '#ffffff'];
+          for (let i = 0; i < 20; i++) {
+            const angle = (Math.PI * 2 * i) / 20 + Math.random() * 0.2;
+            const speed = 70 + Math.random() * 140;
+            this.particles.push({
+              x,
+              y: y - 28,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 60,
+              size: 4 + Math.random() * 4,
+              color: colors[i % colors.length],
+              life: 0.72,
+              maxLife: 0.72
+            });
+          }
+        }
+
+        spawnFloatingText(x, y, text, color = '#fde047') {
+          this.floatingTexts.push({
+            x,
+            y,
+            text,
+            color,
+            life: 1.05,
+            maxLife: 1.05
+          });
+        }
+
+        update(dt) {
+          for (const p of this.particles) {
+            p.vy += 320 * dt;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.life -= dt;
+          }
+          this.particles = this.particles.filter(p => p.life > 0);
+
+          for (const ft of this.floatingTexts) {
+            ft.y -= 48 * dt;
+            ft.life -= dt;
+          }
+          this.floatingTexts = this.floatingTexts.filter(ft => ft.life > 0);
+        }
+
+        draw(ctx) {
+          for (const p of this.particles) {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(Math.round(p.x), Math.round(p.y), Math.round(p.size), Math.round(p.size));
+            ctx.restore();
+          }
+
+          for (const ft of this.floatingTexts) {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+            ctx.font = '700 15px "Press Start 2P", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#000000';
+            ctx.fillText(ft.text, Math.round(ft.x + 2), Math.round(ft.y + 2));
+            ctx.fillStyle = ft.color;
+            ctx.fillText(ft.text, Math.round(ft.x), Math.round(ft.y));
+            ctx.restore();
+          }
+        }
+      }
+
+      /* =======================================================================
+         13. GAME STATE ENUM
+         ======================================================================= */
+      const GameState = {
+        MENU: 'MENU',
+        WAITING_INPUT: 'WAITING_INPUT',
+        ANIMATING_JUMP: 'ANIMATING_JUMP',
+        ANIMATING_VICTORY: 'ANIMATING_VICTORY',
+        ANIMATING_FALL: 'ANIMATING_FALL',
+        GAME_OVER: 'GAME_OVER'
+      };
+
+      /* =======================================================================
+         14. GAME CONTROLLER (Main Orchestrator, State Machine & UI Binding)
+         ======================================================================= */
+      class GameController {
+        constructor() {
+          this.canvas = document.getElementById('game-canvas');
+          this.ctx = this.canvas.getContext('2d');
+
+          // Core Modules
+          this.storage = new StorageManager();
+          this.stats = new StatisticsManager(this.storage);
+          this.deck = new VerbDeck(VerbDatabase.getAll());
+          this.answerGen = new AnswerGenerator(VerbDatabase.getAll());
+          this.sound = new SoundEngine();
+          this.speech = new SpeechEngine();
+          this.env = new EnvironmentManager();
+          this.character = new CharacterController();
+          this.platforms = new PlatformController();
+          this.camera = new CameraController();
+          this.fx = new AnimationController();
+
+          // Sync settings
+          const s = this.stats.longTerm.settings;
+          this.sound.enabled = s.sfxEnabled;
+          this.speech.rate = s.speechRate;
+          this.mode = s.mode || 'adventure';
+
+          // State Machine & Anti-Race Token
+          this.state = GameState.MENU;
+          this.actionToken = 0; // Incremented on reset/new action to cancel stale timers
+          this.currentVerb = null;
+          this.lastCompletedVerb = null;
+          this.currentStep = 1; // 1 = Base, 2 = Past Simple, 3 = Past Participle
+          this.anchorPlatform = null;
+          this.activeChoices = [];
+
+          // Layout & Loop timing
+          this.width = window.innerWidth;
+          this.height = window.innerHeight;
+          this.lastFrameTime = 0;
+          this.elapsedTime = 0;
+
+          // Bind DOM references
+          this.bindDOM();
+          this.handleResize();
+          this.setupDemoScene();
+          this.updateHUD();
+          this.renderDictionary('');
+          this.syncSettingsUI();
+        }
+
+        bindDOM() {
+          // HUD
+          this.elStreak = document.getElementById('hud-streak');
+          this.elBest = document.getElementById('hud-best');
+          this.elCompleted = document.getElementById('hud-completed');
+          this.elRealm = document.getElementById('hud-realm');
+          this.elBanner = document.getElementById('stage-banner');
+          this.elBannerStep = document.getElementById('banner-step');
+          this.elBannerClue = document.getElementById('banner-clue');
+          this.elToasts = document.getElementById('toast-container');
+
+          // Overlays
+          this.elMenu = document.getElementById('menu-overlay');
+          this.elGameOver = document.getElementById('gameover-overlay');
+          this.elDict = document.getElementById('dict-overlay');
+          this.elStats = document.getElementById('stats-overlay');
+          this.elSettings = document.getElementById('settings-overlay');
+
+          // Mode cards
+          document.querySelectorAll('.mode-card').forEach(card => {
+            card.addEventListener('click', () => {
+              this.sound.playClick();
+              this.setMode(card.dataset.mode);
+            });
+          });
+
+          // Primary buttons
+          document.getElementById('btn-start-game').addEventListener('click', () => {
+            this.sound.playClick();
+            this.startNewRun();
+          });
+
+          document.getElementById('btn-restart-game').addEventListener('click', () => {
+            this.sound.playClick();
+            this.startNewRun();
+          });
+
+          document.getElementById('btn-go-menu').addEventListener('click', () => {
+            this.sound.playClick();
+            this.showOverlay(this.elMenu);
+            this.hideOverlay(this.elGameOver);
+            this.state = GameState.MENU;
+            this.elBanner.classList.add('hidden');
+          });
+
+          document.getElementById('btn-go-dict').addEventListener('click', () => {
+            this.sound.playClick();
+            this.openDictionary();
+          });
+
+          document.getElementById('btn-go-speak').addEventListener('click', () => {
+            if (this.currentVerb) this.speech.speakVerbTrio(this.currentVerb);
+          });
+
+          // HUD Buttons
+          document.getElementById('btn-speak-current').addEventListener('click', () => {
+            const targetVerb = this.lastCompletedVerb || this.currentVerb;
+            if (targetVerb) {
+              this.speech.speakVerbTrio(targetVerb);
+            } else {
+              this.showToast('🔊', 'Pronunciation', 'Start a run or open the Dictionary to hear verbs!');
+            }
+          });
+
+          document.getElementById('btn-open-dict').addEventListener('click', () => {
+            this.sound.playClick();
+            this.openDictionary();
+          });
+
+          document.getElementById('btn-menu-dict').addEventListener('click', () => {
+            this.sound.playClick();
+            this.openDictionary();
+          });
+
+          document.getElementById('btn-open-stats').addEventListener('click', () => {
+            this.sound.playClick();
+            this.openStats();
+          });
+
+          document.getElementById('btn-menu-stats').addEventListener('click', () => {
+            this.sound.playClick();
+            this.openStats();
+          });
+
+          document.getElementById('btn-open-settings').addEventListener('click', () => {
+            this.sound.playClick();
+            this.syncSettingsUI();
+            this.showOverlay(this.elSettings);
+          });
+
+          // Close buttons
+          document.querySelectorAll('[data-close]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              this.sound.playClick();
+              const id = btn.getAttribute('data-close');
+              this.hideOverlay(document.getElementById(id));
+            });
+          });
+
+          // Dictionary search
+          document.getElementById('dict-search').addEventListener('input', (e) => {
+            this.renderDictionary(e.target.value);
+          });
+
+          // Settings controls
+          document.getElementById('toggle-sfx').addEventListener('click', () => {
+            this.stats.longTerm.settings.sfxEnabled = !this.stats.longTerm.settings.sfxEnabled;
+            this.sound.enabled = this.stats.longTerm.settings.sfxEnabled;
+            this.stats.persist();
+            this.syncSettingsUI();
+            if (this.sound.enabled) this.sound.playClick();
+          });
+
+          document.getElementById('toggle-auto-speech').addEventListener('click', () => {
+            this.stats.longTerm.settings.autoSpeech = !this.stats.longTerm.settings.autoSpeech;
+            this.stats.persist();
+            this.syncSettingsUI();
+            this.sound.playClick();
+          });
+
+          document.querySelectorAll('.speed-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const rate = parseFloat(btn.dataset.speed);
+              this.stats.longTerm.settings.speechRate = rate;
+              this.speech.rate = rate;
+              this.stats.persist();
+              this.syncSettingsUI();
+              this.sound.playClick();
+            });
+          });
+
+          document.getElementById('btn-switch-mode').addEventListener('click', () => {
+            this.sound.playClick();
+            const nextMode = this.mode === 'adventure' ? 'challenge' : 'adventure';
+            this.setMode(nextMode);
+            this.syncSettingsUI();
+            this.hideOverlay(this.elSettings);
+            if (this.state !== GameState.MENU) {
+              this.startNewRun();
+            }
+          });
+
+          // Canvas Pointer & Hover Interactions
+          this.canvas.addEventListener('mousemove', (e) => this.handlePointerMove(e));
+          this.canvas.addEventListener('click', (e) => this.handlePointerClick(e));
+          this.canvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length > 0) {
+              e.preventDefault();
+              this.handlePointerClick(e.touches[0]);
+            }
+          }, { passive: false });
+
+          // Keyboard Accessibility & Arcade Shortcuts
+          window.addEventListener('keydown', (e) => this.handleKeyDown(e));
+          window.addEventListener('resize', () => this.handleResize());
+        }
+
+        setMode(mode) {
+          this.mode = mode;
+          this.stats.longTerm.settings.mode = mode;
+          this.stats.persist();
+          document.querySelectorAll('.mode-card').forEach(card => {
+            card.classList.toggle('selected', card.dataset.mode === mode);
+          });
+        }
+
+        syncSettingsUI() {
+          const s = this.stats.longTerm.settings;
+          const sfxBtn = document.getElementById('toggle-sfx');
+          sfxBtn.textContent = s.sfxEnabled ? 'ON' : 'OFF';
+          sfxBtn.classList.toggle('on', s.sfxEnabled);
+
+          const spBtn = document.getElementById('toggle-auto-speech');
+          spBtn.textContent = s.autoSpeech ? 'ON' : 'OFF';
+          spBtn.classList.toggle('on', s.autoSpeech);
+
+          document.querySelectorAll('.speed-btn').forEach(btn => {
+            btn.classList.toggle('active', Math.abs(parseFloat(btn.dataset.speed) - s.speechRate) < 0.05);
+          });
+
+          document.getElementById('speech-status-text').textContent = this.speech.supported
+            ? 'American English (en-US) ready'
+            : 'Speech synthesis unavailable in this browser';
+
+          document.getElementById('settings-mode-label').textContent =
+            this.mode === 'adventure' ? 'Adventure Mode' : 'Challenge Mode';
+        }
+
+        handleResize() {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          this.width = window.innerWidth;
+          this.height = window.innerHeight;
+          this.canvas.width = Math.floor(this.width * dpr);
+          this.canvas.height = Math.floor(this.height * dpr);
+          this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          // Re-center camera cleanly around the anchor platform
+          if (this.anchorPlatform) {
+            this.frameCameraOnActiveStage(true);
+          }
+        }
+
+        setupDemoScene() {
+          this.platforms.reset();
+          const baseY = this.height * 0.56;
+          const startPlat = this.platforms.createPlatform({
+            x: 100,
+            y: baseY,
+            w: 150,
+            h: 58,
+            label: 'START',
+            sublabel: 'COURTYARD',
+            selectable: false
+          });
+          this.anchorPlatform = startPlat;
+          this.character.placeOnPlatform(startPlat);
+          this.camera.snapTo(startPlat.x - this.width * 0.25, startPlat.y - this.height * 0.56);
+        }
+
+        /* =====================================================================
+           CORE GAMEPLAY LOOP & ROUND PROGRESSION
+           ===================================================================== */
+        startNewRun() {
+          this.actionToken += 1;
+          this.hideOverlay(this.elMenu);
+          this.hideOverlay(this.elGameOver);
+          this.hideOverlay(this.elDict);
+          this.hideOverlay(this.elStats);
+          this.hideOverlay(this.elSettings);
+
+          this.stats.resetSessionRun();
+          this.env.updateForStreak(0);
+          this.platforms.reset();
+          this.fx.reset();
+          this.lastCompletedVerb = null;
+
+          const startY = Math.round(this.height * 0.56);
+          const startPlat = this.platforms.createPlatform({
+            x: 120,
+            y: startY,
+            w: this.getPlatformWidth(),
+            h: 58,
+            label: 'READY',
+            sublabel: 'START',
+            selectable: false
+          });
+          startPlat.state = 'COMPLETED';
+          startPlat.riseOffset = 0;
+
+          this.anchorPlatform = startPlat;
+          this.character.placeOnPlatform(startPlat);
+          this.camera.snapTo(startPlat.x - this.getAnchorScreenX(), startPlat.y - this.height * 0.56);
+
+          this.updateHUD();
+          this.beginNextVerb();
+        }
+
+        getPlatformWidth() {
+          return this.width < 560 ? 136 : 164;
+        }
+
+        getStepHorizontalGap() {
+          return this.width < 560 ? 182 : 255;
+        }
+
+        getAnchorScreenX() {
+          return this.width < 560 ? Math.max(18, this.width * 0.08) : Math.max(70, this.width * 0.19);
+        }
+
+        beginNextVerb() {
+          this.currentVerb = this.deck.next();
+          this.currentStep = 1;
+          this.spawnStagePlatforms();
+        }
+
+        spawnStagePlatforms() {
+          const anchor = this.anchorPlatform;
+          const platW = this.getPlatformWidth();
+          const platH = 58;
+          const nextX = anchor.x + this.getStepHorizontalGap();
+          const centerY = Math.round(this.height * 0.55);
+
+          this.activeChoices = [];
+
+          // Determine whether this stage has 1 guided platform or 3 branching choices
+          const isThreeChoiceStage = this.mode === 'challenge' || this.currentStep === 3;
+
+          if (!isThreeChoiceStage) {
+            // Adventure Mode Step 1 (Base) or Step 2 (Past Simple)
+            const label = this.currentStep === 1 ? this.currentVerb.base : this.currentVerb.past;
+            const sub = this.currentStep === 1 ? 'BASE FORM' : 'PAST SIMPLE';
+            const slightOffset = (Math.random() - 0.5) * 28;
+            const plat = this.platforms.createPlatform({
+              x: nextX,
+              y: centerY + slightOffset,
+              w: platW,
+              h: platH,
+              label,
+              sublabel: sub,
+              isCorrect: true,
+              selectable: true,
+              keyHint: '1'
+            });
+            this.activeChoices = [plat];
+          } else {
+            // 3 Branching Platforms (Step 3 in Adventure, or Steps 1/2/3 in Challenge)
+            const stageKey = this.currentStep === 1 ? 'base' : this.currentStep === 2 ? 'past' : 'participle';
+            const options = this.answerGen.generateOptions(this.currentVerb, stageKey);
+            const verticalGap = this.height < 640 ? 92 : 114;
+            const yPositions = [centerY - verticalGap, centerY, centerY + verticalGap];
+
+            options.forEach((opt, idx) => {
+              // Slight horizontal stagger for natural stone-courtyard depth
+              const staggerX = idx === 1 ? 26 : 0;
+              const plat = this.platforms.createPlatform({
+                x: nextX + staggerX,
+                y: yPositions[idx],
+                w: platW,
+                h: platH,
+                label: opt.text,
+                sublabel: '',
+                isCorrect: opt.isCorrect,
+                selectable: true,
+                keyHint: String(idx + 1)
+              });
+              this.activeChoices.push(plat);
+            });
+          }
+
+          this.state = GameState.WAITING_INPUT;
+          this.updateStageBanner();
+          this.frameCameraOnActiveStage(false);
+          this.platforms.pruneOldPlatforms(this.camera.targetX);
+        }
+
+        frameCameraOnActiveStage(instant) {
+          if (!this.anchorPlatform) return;
+          const targetX = this.anchorPlatform.x - this.getAnchorScreenX();
+          const targetY = this.height * 0.55 - this.height * 0.55; // Keep vertical center stable
+          if (instant) {
+            this.camera.snapTo(targetX, targetY);
+          } else {
+            this.camera.setTarget(targetX, targetY);
+          }
+        }
+
+        updateStageBanner() {
+          if (!this.currentVerb || this.state === GameState.MENU || this.state === GameState.GAME_OVER) {
+            this.elBanner.classList.add('hidden');
+            return;
+          }
+          this.elBanner.classList.remove('hidden');
+
+          if (this.mode === 'adventure') {
+            if (this.currentStep === 1) {
+              this.elBannerStep.textContent = 'STEP 1 — BASE FORM';
+              this.elBannerClue.innerHTML = `Click <strong>${this.currentVerb.base}</strong> (${this.currentVerb.translation}) to advance`;
+            } else if (this.currentStep === 2) {
+              this.elBannerStep.textContent = 'STEP 2 — PAST SIMPLE';
+              this.elBannerClue.innerHTML = `<strong>${this.currentVerb.base}</strong> → click <strong>${this.currentVerb.past}</strong>`;
+            } else {
+              this.elBannerStep.textContent = 'STEP 3 — PAST PARTICIPLE';
+              this.elBannerClue.innerHTML = `<strong>${this.currentVerb.base}</strong> → <strong>${this.currentVerb.past}</strong> → <strong>???</strong>`;
+            }
+          } else {
+            // Challenge Mode
+            if (this.currentStep === 1) {
+              this.elBannerStep.textContent = 'CHALLENGE 1/3 — BASE FORM';
+              this.elBannerClue.innerHTML = `Find the English verb for: <strong>"${this.currentVerb.translation}"</strong>`;
+            } else if (this.currentStep === 2) {
+              this.elBannerStep.textContent = 'CHALLENGE 2/3 — PAST SIMPLE';
+              this.elBannerClue.innerHTML = `<strong>${this.currentVerb.base}</strong> → <strong>???</strong> → ___`;
+            } else {
+              this.elBannerStep.textContent = 'CHALLENGE 3/3 — PAST PARTICIPLE';
+              this.elBannerClue.innerHTML = `<strong>${this.currentVerb.base}</strong> → <strong>${this.currentVerb.past}</strong> → <strong>???</strong>`;
+            }
+          }
+        }
+
+        selectPlatform(platform) {
+          // Guard against double-clicks & simultaneous registrations
+          if (this.state !== GameState.WAITING_INPUT) return;
+          if (!platform || !platform.selectable || platform.state !== 'ACTIVE') return;
+
+          const myToken = ++this.actionToken;
+          this.state = GameState.ANIMATING_JUMP;
+
+          // Lock all active platforms immediately
+          this.activeChoices.forEach(p => {
+            p.selectable = false;
+            if (p.id !== platform.id) {
+              p.state = 'FADED';
+            }
+          });
+
+          this.sound.playJump();
+
+          this.character.jumpTo(platform, () => {
+            if (myToken !== this.actionToken) return;
+
+            if (platform.isCorrect) {
+              this.handleCorrectLanding(platform, myToken);
+            } else {
+              this.handleIncorrectLanding(platform, myToken);
+            }
+          });
+        }
+
+        handleCorrectLanding(platform, token) {
+          this.sound.playLand();
+          this.character.triggerLanding();
+          this.fx.spawnLandingDust(this.character.x, this.character.y);
+          platform.state = 'COMPLETED';
+          this.anchorPlatform = platform;
+
+          const isVerbCompleted = this.currentStep === 3;
+          const unlocked = this.stats.recordCorrectStep(this.currentVerb.base, isVerbCompleted);
+
+          if (isVerbCompleted) {
+            // Full Verb Completed!
+            this.state = GameState.ANIMATING_VICTORY;
+            this.lastCompletedVerb = this.currentVerb;
+            this.character.triggerVictory();
+            this.sound.playCorrect();
+            this.fx.spawnVictoryBurst(this.character.x, this.character.y);
+            this.fx.spawnFloatingText(this.character.x, this.character.y - 68, `+1 STREAK!`, '#fde047');
+
+            // Environment progression check
+            const envCheck = this.env.updateForStreak(this.stats.session.currentStreak);
+            if (envCheck.changed) {
+              this.showToast(envCheck.realm.icon, 'NEW REALM REACHED!', `Entering ${envCheck.realm.name}`);
+            }
+
+            // Achievement notifications
+            if (unlocked.length > 0) {
+              this.sound.playAchievement();
+              unlocked.forEach(ach => {
+                this.showToast(ach.icon, `ACHIEVEMENT: ${ach.name.toUpperCase()}`, ach.desc);
+              });
+            }
+
+            // Optional automatic pronunciation of full verb trio
+            if (this.stats.longTerm.settings.autoSpeech) {
+              this.speech.speakVerbTrio(this.currentVerb);
+            }
+
+            this.updateHUD();
+
+            setTimeout(() => {
+              if (token !== this.actionToken) return;
+              this.beginNextVerb();
+            }, 680);
+          } else {
+            // Advance to next step of same verb
+            this.currentStep += 1;
+            this.updateHUD();
+
+            setTimeout(() => {
+              if (token !== this.actionToken) return;
+              this.spawnStagePlatforms();
+            }, 220);
+          }
+        }
+
+        handleIncorrectLanding(platform, token) {
+          this.state = GameState.ANIMATING_FALL;
+          this.stats.recordIncorrectStep(this.currentVerb.base);
+
+          // 1. Platform cracks & shakes
+          this.platforms.startCrack(platform);
+          this.sound.playCrack();
+          this.camera.shake(0.28, 9);
+          this.fx.spawnFloatingText(this.character.x, this.character.y - 64, 'CRACK!', '#f87171');
+
+          // 2. Platform collapses & explorer falls
+          setTimeout(() => {
+            if (token !== this.actionToken) return;
+            this.platforms.collapsePlatform(platform, this.env.getCurrentRealm());
+            this.character.triggerFall();
+            this.sound.playFall();
+          }, 290);
+
+          // 3. Show Game Over modal after dramatic fall
+          setTimeout(() => {
+            if (token !== this.actionToken) return;
+            this.triggerGameOver();
+          }, 1150);
+        }
+
+        triggerGameOver() {
+          this.state = GameState.GAME_OVER;
+          this.sound.playGameOver();
+          this.elBanner.classList.add('hidden');
+
+          const v = this.currentVerb;
+          document.getElementById('go-verb-trio').textContent =
+            `${v.base.toUpperCase()} → ${v.past.toUpperCase()} → ${v.participle.toUpperCase()}`;
+          document.getElementById('go-verb-pt').textContent = `Português: ${v.translation}`;
+
+          const noteParts = [];
+          if (v.alternatives && v.alternatives.length > 0 && v.base !== 'be') {
+            noteParts.push(`Also accepted: ${v.alternatives.join(', ')}`);
+          }
+          if (v.note) noteParts.push(v.note);
+          document.getElementById('go-verb-note').textContent = noteParts.join(' • ');
+
+          document.getElementById('go-streak').textContent = this.stats.session.currentStreak;
+          document.getElementById('go-best').textContent = this.stats.longTerm.bestStreak;
+          document.getElementById('go-acc').textContent =
+            this.stats.getAccuracy(this.stats.session.correctAnswers, this.stats.session.incorrectAnswers) + '%';
+
+          // Reset streak to zero while preserving personal best
+          this.stats.resetSessionRun();
+          this.updateHUD();
+          this.showOverlay(this.elGameOver);
+        }
+
+        /* =====================================================================
+           INPUT HANDLERS (MOUSE, TOUCH, KEYBOARD)
+           ===================================================================== */
+        screenToWorld(clientX, clientY) {
+          const rect = this.canvas.getBoundingClientRect();
+          const cam = this.camera.getOffset();
+          return {
+            x: clientX - rect.left + cam.x,
+            y: clientY - rect.top + cam.y
+          };
+        }
+
+        handlePointerMove(e) {
+          if (this.state !== GameState.WAITING_INPUT) {
+            this.platforms.hoveredId = null;
+            this.canvas.style.cursor = 'default';
+            return;
+          }
+          const world = this.screenToWorld(e.clientX, e.clientY);
+          const hit = this.platforms.getPlatformAt(world.x, world.y);
+          this.platforms.hoveredId = hit ? hit.id : null;
+          this.canvas.style.cursor = hit ? 'pointer' : 'default';
+        }
+
+        handlePointerClick(e) {
+          if (this.isAnyModalOpen()) return;
+          if (this.state !== GameState.WAITING_INPUT) return;
+          const world = this.screenToWorld(e.clientX, e.clientY);
+          const hit = this.platforms.getPlatformAt(world.x, world.y);
+          if (hit) {
+            this.selectPlatform(hit);
+          }
+        }
+
+        handleKeyDown(e) {
+          // Don't hijack typing inside Dictionary search bar
+          if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+
+          if (e.key === 'Escape') {
+            this.hideOverlay(this.elDict);
+            this.hideOverlay(this.elStats);
+            this.hideOverlay(this.elSettings);
+            return;
+          }
+
+          if (this.isAnyModalOpen()) {
+            if (this.state === GameState.GAME_OVER && (e.key === 'Enter' || e.key === ' ')) {
+              e.preventDefault();
+              this.startNewRun();
+            } else if (this.state === GameState.MENU && (e.key === 'Enter' || e.key === ' ')) {
+              e.preventDefault();
+              this.startNewRun();
+            }
+            return;
+          }
+
+          if (e.key.toLowerCase() === 'l') {
+            const v = this.lastCompletedVerb || this.currentVerb;
+            if (v) this.speech.speakVerbTrio(v);
+            return;
+          }
+
+          if (this.state !== GameState.WAITING_INPUT) return;
+
+          if (e.key === '1' || e.key === 'ArrowUp' || e.key === ' ' || e.key === 'Enter') {
+            if (this.activeChoices.length === 1 || e.key === '1' || e.key === 'ArrowUp') {
+              e.preventDefault();
+              this.selectPlatform(this.activeChoices[0]);
+            }
+          } else if (e.key === '2' || e.key === 'ArrowRight') {
+            if (this.activeChoices[1]) {
+              e.preventDefault();
+              this.selectPlatform(this.activeChoices[1]);
+            }
+          } else if (e.key === '3' || e.key === 'ArrowDown') {
+            if (this.activeChoices[2]) {
+              e.preventDefault();
+              this.selectPlatform(this.activeChoices[2]);
+            }
+          }
+        }
+
+        isAnyModalOpen() {
+          return (
+            !this.elMenu.classList.contains('hidden') ||
+            !this.elGameOver.classList.contains('hidden') ||
+            !this.elDict.classList.contains('hidden') ||
+            !this.elStats.classList.contains('hidden') ||
+            !this.elSettings.classList.contains('hidden')
+          );
+        }
+
+        /* =====================================================================
+           HUD, MODALS & EDUCATIONAL UI RENDERING
+           ===================================================================== */
+        updateHUD() {
+          this.elStreak.textContent = this.stats.session.currentStreak;
+          this.elBest.textContent = this.stats.longTerm.bestStreak;
+          this.elCompleted.textContent = this.stats.longTerm.totalCompletedVerbs;
+          const realm = this.env.getCurrentRealm();
+          this.elRealm.textContent = `${realm.icon} ${realm.name}`;
+        }
+
+        showOverlay(el) {
+          el.classList.remove('hidden');
+        }
+
+        hideOverlay(el) {
+          el.classList.add('hidden');
+        }
+
+        showToast(icon, title, desc) {
+          const toast = document.createElement('div');
+          toast.className = 'toast';
+          toast.innerHTML = `
+            <div class="toast-icon">${icon}</div>
+            <div>
+              <div class="toast-title">${title}</div>
+              <div class="toast-desc">${desc}</div>
+            </div>
+          `;
+          this.elToasts.appendChild(toast);
+
+          setTimeout(() => {
+            toast.classList.add('fade-out');
+            setTimeout(() => toast.remove(), 360);
+          }, 3000);
+        }
+
+        openDictionary() {
+          this.renderDictionary(document.getElementById('dict-search').value || '');
+          this.showOverlay(this.elDict);
+        }
+
+        renderDictionary(query) {
+          const list = document.getElementById('dict-list');
+          const q = query.trim().toLowerCase();
+          const filtered = VerbDatabase.getAll().filter(v => {
+            if (!q) return true;
+            return (
+              v.base.toLowerCase().includes(q) ||
+              v.past.toLowerCase().includes(q) ||
+              v.participle.toLowerCase().includes(q) ||
+              v.translation.toLowerCase().includes(q)
+            );
+          });
+
+          list.innerHTML = '';
+          if (filtered.length === 0) {
+            list.innerHTML = '<div style="text-align:center; padding:24px; color:#cbbba8;">No verbs match your search.</div>';
+            return;
+          }
+
+          filtered.forEach(v => {
+            const row = document.createElement('div');
+            row.className = 'dict-row';
+            const altText = v.alternatives && v.alternatives.length > 0 && v.base !== 'be'
+              ? `<span class="dict-alt">alt: ${v.alternatives.join(', ')}</span>`
+              : '';
+            const readNote = v.base === 'read' ? '<span class="dict-alt">/rɛd/</span>' : '';
+
+            row.innerHTML = `
+              <span class="dict-form">${v.base}</span>
+              <span class="dict-form">${v.past}${readNote}</span>
+              <span class="dict-form">${v.participle}${altText}${readNote}</span>
+              <span class="dict-pt">${v.translation}</span>
+            `;
+
+            const speakBtn = document.createElement('button');
+            speakBtn.type = 'button';
+            speakBtn.className = 'speak-mini-btn';
+            speakBtn.title = `Pronounce ${v.base}, ${v.past}, ${v.participle}`;
+            speakBtn.textContent = '🔊';
+            speakBtn.addEventListener('click', () => this.speech.speakVerbTrio(v));
+            row.appendChild(speakBtn);
+
+            list.appendChild(row);
+          });
+        }
+
+        openStats() {
+          const lt = this.stats.longTerm;
+          const ss = this.stats.session;
+
+          document.getElementById('st-best').textContent = lt.bestStreak;
+          document.getElementById('st-completed').textContent = lt.totalCompletedVerbs;
+          document.getElementById('st-accuracy').textContent =
+            this.stats.getAccuracy(lt.totalCorrectAnswers, lt.totalIncorrectAnswers) + '%';
+
+          document.getElementById('st-sess-correct').textContent = ss.correctAnswers;
+          document.getElementById('st-sess-wrong').textContent = ss.incorrectAnswers;
+          document.getElementById('st-sess-acc').textContent =
+            this.stats.getAccuracy(ss.correctAnswers, ss.incorrectAnswers) + '%';
+
+          const achList = document.getElementById('ach-list');
+          achList.innerHTML = '';
+          this.stats.achievementsCatalog.forEach(ach => {
+            const unlocked = lt.unlockedAchievements.includes(ach.id);
+            const card = document.createElement('div');
+            card.className = 'ach-card' + (unlocked ? ' unlocked' : '');
+            card.innerHTML = `
+              <div class="ach-icon">${ach.icon}</div>
+              <div>
+                <div class="ach-name">${ach.name}</div>
+                <div class="ach-req">${ach.desc}</div>
+              </div>
+            `;
+            achList.appendChild(card);
+          });
+
+          const weak = this.stats.getMostMissedVerbs(5);
+          const weakEl = document.getElementById('weak-verbs-list');
+          if (weak.length === 0) {
+            weakEl.textContent = 'No mistakes recorded yet — keep exploring!';
+          } else {
+            weakEl.innerHTML = weak
+              .map(w => {
+                const v = VerbDatabase.getAll().find(item => item.base === w.base);
+                return `<div style="margin-bottom:4px;">• <strong style="color:#fde047;">${v.base.toUpperCase()} → ${v.past.toUpperCase()} → ${v.participle.toUpperCase()}</strong> (${v.translation}) — ${w.errors} miss${w.errors > 1 ? 'es' : ''}</div>`;
+              })
+              .join('');
+          }
+
+          this.showOverlay(this.elStats);
+        }
+
+        /* =====================================================================
+           MAIN RENDER & ANIMATION LOOP
+           ===================================================================== */
+        update(dt) {
+          this.elapsedTime += dt;
+          this.env.update(dt);
+          this.platforms.update(dt);
+          this.character.update(dt);
+          this.fx.update(dt);
+
+          // Camera follows falling explorer smoothly into the abyss!
+          if (this.character.state === 'FALLING') {
+            this.camera.setTarget(
+              this.camera.targetX,
+              Math.max(this.camera.targetY, this.character.y - this.height * 0.45)
+            );
+          }
+
+          this.camera.update(dt);
+        }
+
+        render() {
+          const ctx = this.ctx;
+          const cam = this.camera.getOffset();
+          const realm = this.env.getCurrentRealm();
+
+          ctx.clearRect(0, 0, this.width, this.height);
+
+          // 1. Parallax Environment Background
+          this.env.drawBackground(ctx, this.width, this.height, cam.x, this.elapsedTime);
+
+          // 2. World Space Entities (Platforms, Character, FX)
+          ctx.save();
+          ctx.translate(-Math.round(cam.x), -Math.round(cam.y));
+
+          this.platforms.draw(ctx, realm, this.elapsedTime);
+          this.character.draw(ctx, this.elapsedTime);
+          this.fx.draw(ctx);
+
+          ctx.restore();
+        }
+
+        loop(timestamp) {
+          if (!this.lastFrameTime) this.lastFrameTime = timestamp;
+          const dt = Math.min(0.05, (timestamp - this.lastFrameTime) / 1000);
+          this.lastFrameTime = timestamp;
+
+          this.update(dt);
+          this.render();
+          requestAnimationFrame((ts) => this.loop(ts));
+        }
+
+        start() {
+          requestAnimationFrame((ts) => this.loop(ts));
+        }
+      }
+
+      // Initialize the game strictly on window load
+      window.onload = function () {
+        const game = new GameController();
+        game.start();
+      };
+    })();
+  </script>
+</body>
+</html>
